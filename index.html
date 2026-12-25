@@ -5358,25 +5358,29 @@
         </label>
 
         <!-- Quiet Hours Schedule -->
-        <div class="p-3 rounded-2xl border border-slate-200 space-y-2">
+        <div class="p-3 rounded-2xl border border-slate-200 space-y-2.5 overflow-hidden">
           <label class="flex items-center justify-between gap-2 cursor-pointer">
-            <span class="text-xs font-bold text-[#0A1128]">Quiet Hours (Mute Standard Chimes)</span>
+            <span class="text-xs font-bold text-[#0A1128] min-w-0">Quiet Hours (Mute Standard Chimes)</span>
             <input type="checkbox" id="quietHoursEnabled" onchange="saveQuietHoursPrefs()" checked
-              class="w-4 h-4 rounded text-[#001F54]">
+              class="w-4 h-4 rounded text-[#001F54] flex-shrink-0">
           </label>
-          <div class="grid grid-cols-2 gap-2 text-[11px]">
-            <label class="space-y-0.5"><span class="text-slate-500">Starts</span><input type="time" id="quietHoursStart"
-                value="16:30" onchange="saveQuietHoursPrefs()"
-                class="w-full px-2 py-1 rounded-lg border border-slate-300 bg-white"></label>
-            <label class="space-y-0.5"><span class="text-slate-500">Ends</span><input type="time" id="quietHoursEnd"
-                value="07:00" onchange="saveQuietHoursPrefs()"
-                class="w-full px-2 py-1 rounded-lg border border-slate-300 bg-white"></label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px]">
+            <label class="block min-w-0 space-y-1">
+              <span class="block text-slate-500 font-semibold">Starts</span>
+              <input type="time" id="quietHoursStart" value="16:30" onchange="saveQuietHoursPrefs()"
+                class="block w-full max-w-full min-w-0 box-border px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+            </label>
+            <label class="block min-w-0 space-y-1">
+              <span class="block text-slate-500 font-semibold">Ends</span>
+              <input type="time" id="quietHoursEnd" value="07:00" onchange="saveQuietHoursPrefs()"
+                class="block w-full max-w-full min-w-0 box-border px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+            </label>
           </div>
-          <div class="flex flex-wrap gap-3 text-[11px] text-slate-600 pt-0.5">
+          <div class="flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] text-slate-600 pt-0.5">
             <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="quietHoursWeekends"
-                onchange="saveQuietHoursPrefs()" checked class="w-3.5 h-3.5"> Weekends</label>
+                onchange="saveQuietHoursPrefs()" checked class="w-3.5 h-3.5 flex-shrink-0"> Weekends</label>
             <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="quietAllowUrgent"
-                onchange="saveQuietHoursPrefs()" checked class="w-3.5 h-3.5"> Urgent breaks through</label>
+                onchange="saveQuietHoursPrefs()" checked class="w-3.5 h-3.5 flex-shrink-0"> Urgent breaks through</label>
           </div>
         </div>
       </div>
