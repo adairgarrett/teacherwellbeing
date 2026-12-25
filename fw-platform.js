@@ -1528,6 +1528,99 @@
     }
   };
 
+  // Right Now auto-expiry state (default 30 min; optional custom end time e.g. before 1st period)
+  let rightNowPresetMins = 30;
+  let rightNowCustomHHMM = '';
+
+  function computeRightNowExpiry() {
+    const now = new Date();
+    if (rightNowCustomHHMM) {
+      const [hh, mm] = rightNowCustomHHMM.split(':').map(Number);
+      if (Number.isFinite(hh) && Number.isFinite(mm)) {
+        const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
+        if (dt.getTime() > now.getTime()) return dt.getTime();
+        return null; // already passed today
+      }
+    }
+    return now.getTime() + (rightNowPresetMins || 30) * 60000;
+  }
+
+  function formatTimeShort(ts) {
+    return new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  }
+
+  function isRightNowSelected() {
+    let found = false;
+    document.querySelectorAll('#availTimeSlots .active-slot span').forEach((el) => {
+      if (el.textContent.trim() === 'Right Now') found = true;
+    });
+    return found;
+  }
+
+  window.updateRightNowDurationUI = function () {
+    const wrap = document.getElementById('rightNowDurationWrap');
+    if (!wrap) return;
+    const show = isRightNowSelected();
+    wrap.classList.toggle('hidden', !show);
+    if (!show) return;
+
+    document.querySelectorAll('.rn-preset-btn').forEach((b) => {
+      const mins = Number(b.getAttribute('data-mins'));
+      const active = !rightNowCustomHHMM && mins === rightNowPresetMins;
+      b.className = active
+        ? 'rn-preset-btn px-2.5 py-1 rounded-lg text-xs font-bold border border-[#001F54] bg-[#001F54] text-white'
+        : 'rn-preset-btn px-2.5 py-1 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-[#EFF5F6]';
+    });
+
+    const preview = document.getElementById('rightNowExpiryPreview');
+    if (preview) {
+      const exp = computeRightNowExpiry();
+      preview.textContent = exp ? `Clears at ${formatTimeShort(exp)}` : 'Pick a future time today';
+    }
+  };
+
+  window.setRightNowPreset = function (mins) {
+    rightNowPresetMins = Number(mins) || 30;
+    rightNowCustomHHMM = '';
+    const timeEl = document.getElementById('rightNowCustomTime');
+    if (timeEl) timeEl.value = '';
+    window.updateRightNowDurationUI();
+  };
+
+  window.setRightNowCustomTime = function (hhmm) {
+    rightNowCustomHHMM = String(hhmm || '').trim();
+    window.updateRightNowDurationUI();
+  };
+
+  function pruneExpiredRightNowHelpers() {
+    const school = fw.getSchool();
+    if (!school || !Array.isArray(school.helpers) || !school.helpers.length) return false;
+    const now = Date.now();
+    let changed = false;
+    const nextHelpers = [];
+    school.helpers.forEach((h) => {
+      const slots = Array.isArray(h.slots) ? [...h.slots] : [];
+      const hasRN = slots.includes('Right Now');
+      // Default legacy entries without expiry to 30m after updatedAt
+      const exp = hasRN ? (h.rightNowExpiresAt || ((h.updatedAt || now) + 30 * 60000)) : null;
+      if (hasRN && now >= exp) {
+        changed = true;
+        const filtered = slots.filter((s) => s !== 'Right Now');
+        if (filtered.length > 0) {
+          nextHelpers.push({ ...h, slots: filtered, rightNowExpiresAt: null });
+        }
+      } else {
+        nextHelpers.push(h);
+      }
+    });
+    if (changed) {
+      school.helpers = nextHelpers;
+      if (fw.mode === 'local') persistStore({ type: 'helpers_updated' });
+      syncLegacyStateFromStore();
+    }
+    return changed;
+  }
+
   window.saveHelperAvailability = async function () {
     fwAudio.unlock();
     const m = fw.getMember();
@@ -1550,6 +1643,15 @@
       return;
     }
 
+    let rightNowExpiresAt = null;
+    if (activeSlots.includes('Right Now')) {
+      rightNowExpiresAt = computeRightNowExpiry();
+      if (!rightNowExpiresAt) {
+        window.showToast('That "Right Now" end time has already passed today. Choose a future time or preset.', 'error');
+        return;
+      }
+    }
+
     const school = fw.getSchool();
     const uid = m ? m.uid : 'local-' + name.toLowerCase().replace(/[^a-z0-9]/g, '_');
     const entry = {
@@ -1559,6 +1661,7 @@
       position: m ? m.position : 'Staff',
       room,
       slots: activeSlots,
+      rightNowExpiresAt,
       capabilities: checkedCaps,
       active: true,
       updatedAt: Date.now()
@@ -1575,10 +1678,12 @@
 
     syncLegacyStateFromStore();
     window.renderStandbyHelpers();
-    window.showToast('Your availability is now live on the standby board!', 'success');
+    const rnNote = rightNowExpiresAt ? ` ("Right Now" clears at ${formatTimeShort(rightNowExpiresAt)})` : '';
+    window.showToast(`Your availability is now live${rnNote}!`, 'success');
   };
 
   window.renderStandbyHelpers = function () {
+    pruneExpiredRightNowHelpers();
     const listEl = document.getElementById('standbyHelpersList');
     if (!listEl) return;
     listEl.innerHTML = '';
@@ -1602,7 +1707,13 @@
     }
 
     helpers.forEach((h) => {
-      const slotsBadges = (h.slots || []).map((s) => `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-800">${escapeHtml(s)}</span>`).join(' ');
+      const slotsBadges = (h.slots || []).map((s) => {
+        if (s === 'Right Now' && h.rightNowExpiresAt) {
+          const minsLeft = Math.max(1, Math.ceil((h.rightNowExpiresAt - Date.now()) / 60000));
+          return `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#001F54] text-white">Right Now &middot; until ${escapeHtml(formatTimeShort(h.rightNowExpiresAt))} (${minsLeft}m)</span>`;
+        }
+        return `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-800">${escapeHtml(s)}</span>`;
+      }).join(' ');
       const capsList = (h.capabilities || []).slice(0, 3).map((c) => `• ${escapeHtml(c)}`).join(' ');
       const card = document.createElement('div');
       card.className = 'p-4 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-2.5';
@@ -2255,6 +2366,7 @@
     renderLockdownBanner();
     window.renderRequestsFeed();
     renderAvailTimeSlots();
+    if (window.updateRightNowDurationUI) window.updateRightNowDurationUI();
     window.renderStandbyHelpers();
     window.renderGratitudeNotes();
     if (window.renderSavedGoals) window.renderSavedGoals();
@@ -2345,5 +2457,9 @@
     setupSwUpdateListener();
     // Clean initial render after index.html's DOMContentLoaded finishes
     setTimeout(refreshAllUI, 0);
+    // Prune expired "Right Now" availability windows every 30s
+    setInterval(() => {
+      if (pruneExpiredRightNowHelpers()) window.renderStandbyHelpers();
+    }, 30000);
   });
 })();

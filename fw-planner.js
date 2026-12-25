@@ -268,9 +268,7 @@
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-3.5 py-2.5 rounded-xl bg-[#EDF3EF] border border-[#5B7F70]/25 text-[#26413C]">
-          <span><strong>Private to your account:</strong> Administrators cannot view your lesson plans. Keep entries free of student names, IEPs, or grades.</span>
-        </div>
+        <p class="text-[11px] text-[#5E6B66]">Keep entries free of student names, IEPs, or grades.</p>
 
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-1.5">

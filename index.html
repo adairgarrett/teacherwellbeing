@@ -1274,6 +1274,30 @@
                   <i data-lucide="plus" class="w-3.5 h-3.5 text-slate-400"></i>
                 </button>
               </div>
+
+              <!-- Shown only while "Right Now" is selected so staff don't stay listed all day -->
+              <div id="rightNowDurationWrap" class="hidden mt-3 p-3 rounded-xl bg-[#EDF3EF] border border-[#5B7F70]/30 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-[#26413C]">How long are you free &ldquo;Right Now&rdquo;?</span>
+                  <span id="rightNowExpiryPreview" class="text-[11px] font-semibold text-[#55868C]"></span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5" id="rightNowPresetBtns">
+                  <button type="button" onclick="setRightNowPreset(15)" data-mins="15"
+                    class="rn-preset-btn px-2.5 py-1 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-[#EFF5F6]">15 min</button>
+                  <button type="button" onclick="setRightNowPreset(30)" data-mins="30"
+                    class="rn-preset-btn px-2.5 py-1 rounded-lg text-xs font-bold border border-[#001F54] bg-[#001F54] text-white">30 min</button>
+                  <button type="button" onclick="setRightNowPreset(45)" data-mins="45"
+                    class="rn-preset-btn px-2.5 py-1 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-[#EFF5F6]">45 min</button>
+                  <button type="button" onclick="setRightNowPreset(60)" data-mins="60"
+                    class="rn-preset-btn px-2.5 py-1 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-[#EFF5F6]">60 min</button>
+                  <label class="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#26413C] ml-1">
+                    <span>Until:</span>
+                    <input type="time" id="rightNowCustomTime" onchange="setRightNowCustomTime(this.value)"
+                      class="px-2 py-1 text-xs rounded-lg border border-[#55868C]/35 bg-white text-[#0A1128]">
+                  </label>
+                </div>
+                <p class="text-[10px] text-[#5E6B66]">&ldquo;Right Now&rdquo; clears itself automatically at that time so you won&rsquo;t get pinged once class starts.</p>
+              </div>
             </div>
 
             <!-- WHAT CAN YOU HELP WITH (MULTI-SELECT) -->
@@ -1910,16 +1934,9 @@
               </div>
             </div>
 
-            <!-- Auto-save & privacy assurance banner -->
-            <div
-              class="no-print p-3 rounded-xl bg-[#EDF3EF] border border-[#5B7F70]/30 flex items-center justify-between gap-2 text-xs text-[#26413C] flex-wrap">
-              <span class="flex items-center gap-1.5 font-medium">
-                <i data-lucide="lock" class="w-4 h-4 text-[#5B7F70] flex-shrink-0"></i>
-                <span><strong>Private to your account</strong> — school administrators cannot see your SMART goals,
-                  journal, or individual PERMA answers.</span>
-              </span>
-              <button onclick="copySmartGoalsToClipboard()" class="font-bold underline hover:opacity-80">Copy
-                All</button>
+            <!-- Compact Copy Action (auto-saved privately) -->
+            <div class="no-print flex justify-end">
+              <button onclick="copySmartGoalsToClipboard()" class="text-xs font-bold text-[#55868C] hover:underline">Copy All Goals</button>
             </div>
 
             <!-- Goal Cards Container -->
@@ -1935,20 +1952,14 @@
         <div id="smartBrainDumpView" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <!-- LEFT: BRAIN DUMP CANVAS & PROMPTS (lg:col-span-7) -->
           <div class="lg:col-span-7 glass-card rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
-            <div class="flex items-center justify-between pb-4 border-b border-slate-100">
-              <div>
-                <h3 class="text-xl font-bold text-[#0A1128] flex items-center gap-2">
-                  <i data-lucide="brain" class="w-5 h-5 text-[#55868C]"></i>
-                  Educator Brain Dump & De-Clutter
-                </h3>
-                <p class="text-xs text-[#627282] mt-0.5">
-                  Unfiltered cognitive unburdening. Write freely without editing yourself before setting goals.
-                </p>
-              </div>
-              <span
-                class="text-[11px] font-bold px-2.5 py-1 bg-[#EFF5F6] text-[#55868C] rounded-full border border-[#55868C]/30 flex items-center gap-1 whitespace-nowrap">
-                <i data-lucide="lock" class="w-3 h-3"></i> Private — Admins Cannot View
-              </span>
+            <div class="pb-4 border-b border-slate-100">
+              <h3 class="text-xl font-bold text-[#0A1128] flex items-center gap-2">
+                <i data-lucide="brain" class="w-5 h-5 text-[#55868C]"></i>
+                Educator Brain Dump & De-Clutter
+              </h3>
+              <p class="text-xs text-[#627282] mt-0.5">
+                Unfiltered cognitive unburdening. Write freely without editing yourself before setting goals.
+              </p>
             </div>
 
             <!-- GUIDED PROMPT CHIPS -->
@@ -3505,6 +3516,7 @@
         btn.classList.add('border-slate-200', 'bg-white', 'text-slate-700', 'font-medium');
         btn.insertAdjacentHTML('beforeend', '<i data-lucide="plus" class="w-3.5 h-3.5 text-slate-400"></i>');
       }
+      if (window.updateRightNowDurationUI) window.updateRightNowDurationUI();
       if (window.lucide) lucide.createIcons();
     }
 

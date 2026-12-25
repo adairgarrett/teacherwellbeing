@@ -467,6 +467,7 @@
         position: entry.position || '',
         room: entry.room,
         slots: entry.slots,
+        rightNowExpiresAt: entry.rightNowExpiresAt || null,
         capabilities: entry.capabilities || [],
         active: true,
         updatedAt: fsMod.serverTimestamp()
