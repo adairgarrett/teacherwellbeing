@@ -791,7 +791,17 @@
     const sorted = [...(metrics.responseTimesSec || [])].sort((a, b) => a - b);
     const medianSec = sorted.length ? sorted[Math.floor(sorted.length / 2)] : null;
     const kudosCount = school && school.kudos ? school.kudos.length : 0;
-    const memberCount = school && school.members ? Object.keys(school.members).length : 0;
+    const membersArr = school && school.members ? Object.values(school.members).filter((m) => m.active !== false) : [];
+    const memberCount = membersArr.length;
+    const posCounts = {};
+    membersArr.forEach((m) => {
+      const pos = m.position || 'Unspecified';
+      posCounts[pos] = (posCounts[pos] || 0) + 1;
+    });
+    const posRows = Object.entries(posCounts)
+      .sort((a, b) => b[1] - a[1])
+      .map(([k, v]) => `<tr><td style="padding:5pt 10pt;border:1pt solid #CBD5E1;">${esc(k)}</td><td style="padding:5pt 10pt;border:1pt solid #CBD5E1;font-weight:bold;">${v}</td></tr>`)
+      .join('') || `<tr><td colspan="2" style="padding:5pt 10pt;border:1pt solid #CBD5E1;color:#64748B;">No profiles registered yet.</td></tr>`;
     const agg = computeAggregatePerma();
 
     const peakHour = Object.entries(metrics.byHour || {}).sort((a, b) => b[1] - a[1])[0];
@@ -841,6 +851,9 @@
         <h2 style="color:#26413C;margin-top:16pt;">Requests by Support Category</h2>
         <table style="width:100%;border-collapse:collapse;">${catRows}</table>
 
+        <h2 style="color:#26413C;margin-top:16pt;">Registered Staff by Position (Counts Only)</h2>
+        <table style="width:100%;border-collapse:collapse;">${posRows}</table>
+
         <h2 style="color:#26413C;margin-top:16pt;">Anonymized PERMA Pre vs. Post Wellbeing Snapshot (1–5 Scale)</h2>
         ${permaSection}
         <p style="font-size:8.5pt;color:#64748B;margin-top:16pt;">FacultyWell — Research Framework: Dr. Angela Adair, Ph.D., Educational Leadership &amp; Program Evaluation.</p>
@@ -878,6 +891,71 @@
     win.document.close();
     win.focus();
     setTimeout(() => win.print(), 250);
+  };
+
+  window.downloadImpactReportWordDoc = function () {
+    const fw = fwRef();
+    const school = fw && fw.getSchool();
+    const docHtml = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+<head><meta charset='utf-8'><title>FacultyWell Impact Report</title></head>
+<body style="margin:0.8in;">${buildImpactReportHtml()}</body></html>`;
+    const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${(school ? school.name : 'FacultyWell').replace(/\s+/g, '_')}_Impact_Report.doc`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    if (window.showToast) window.showToast('Downloaded anonymized Impact Report (.doc)!', 'success');
+  };
+
+  // Strictly de-identified CSV (no names, emails, or room numbers; gated at n>=5 per phase)
+  window.downloadDeidentifiedPermaCsv = function () {
+    const fw = fwRef();
+    const school = fw && fw.getSchool();
+    const entries = getSchoolPermaList();
+    const preEntries = entries.filter((e) => e.phase === 'pre');
+    const postEntries = entries.filter((e) => e.phase === 'post');
+    const eligible = [
+      ...(preEntries.length >= 5 ? preEntries : []),
+      ...(postEntries.length >= 5 ? postEntries : [])
+    ];
+    if (!eligible.length) {
+      if (window.showToast) window.showToast(`Needs at least 5 responses in Pre or Post to export anonymized data (${preEntries.length} pre, ${postEntries.length} post).`, 'info');
+      return;
+    }
+    const membersByEmail = {};
+    Object.values((school && school.members) || {}).forEach((m) => {
+      if (m.email) membersByEmail[m.email.toLowerCase()] = m.position || 'Unspecified';
+    });
+    // Stable anonymous IDs per school export without exposing emails
+    const anonMap = {};
+    let seq = 1;
+    const header = ['anon_id', 'phase', 'position', 'P1', 'P2', 'E1', 'E2', 'R1', 'R2', 'M1', 'M2', 'A1', 'A2', 'mean_P', 'mean_E', 'mean_R', 'mean_M', 'mean_A', 'overall_mean'];
+    const lines = [header.join(',')];
+    eligible.forEach((e) => {
+      if (!anonMap[e.email]) anonMap[e.email] = 'P' + String(seq++).padStart(3, '0');
+      const pos = String(membersByEmail[e.email] || 'Unspecified').replace(/,/g, ' ');
+      const s = e.scores || {};
+      const dm = e.domainMeans || {};
+      lines.push([
+        anonMap[e.email], e.phase, `"${pos}"`,
+        s.P1 || '', s.P2 || '', s.E1 || '', s.E2 || '', s.R1 || '', s.R2 || '', s.M1 || '', s.M2 || '', s.A1 || '', s.A2 || '',
+        dm.P || '', dm.E || '', dm.R || '', dm.M || '', dm.A || '', e.totalMean || ''
+      ].join(','));
+    });
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${(school ? school.name : 'FacultyWell').replace(/\s+/g, '_')}_PERMA_Deidentified.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    if (window.showToast) window.showToast('Downloaded de-identified PERMA CSV (no names, emails, or rooms).', 'success');
   };
 
   // =========================================================================
