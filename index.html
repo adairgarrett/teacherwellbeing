@@ -661,27 +661,27 @@
         class="w-full text-left px-3 py-2 rounded-lg text-xs font-bold text-[#55868C] bg-[#EFF5F6] flex items-center gap-2 border border-[#55868C]/30 mb-1">
         <i data-lucide="smartphone" class="w-4 h-4"></i> Add FacultyWell to iPhone / Android
       </button>
-      <button onclick="navigateTo('request-help'); toggleMobileMenu()"
+      <button onclick="navigateTo('request-help')"
         class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold text-brand-accent bg-brand-soft flex items-center gap-2">
         <i data-lucide="help-circle" class="w-4 h-4"></i> Request Help
       </button>
-      <button onclick="navigateTo('offer-help'); toggleMobileMenu()"
+      <button onclick="navigateTo('offer-help')"
         class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2">
         <i data-lucide="user-check" class="w-4 h-4 text-emerald-600"></i> I Can Help / My Availability
       </button>
-      <button onclick="navigateTo('wellbeing'); toggleMobileMenu()"
+      <button onclick="navigateTo('wellbeing')"
         class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2">
         <i data-lucide="sparkles" class="w-4 h-4 text-blue-500"></i> Wellbeing Resources & Meditation
       </button>
-      <button onclick="navigateTo('smart-goals'); toggleMobileMenu()"
+      <button onclick="navigateTo('smart-goals')"
         class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2">
         <i data-lucide="target" class="w-4 h-4 text-indigo-500"></i> Interactive SMART Goals
       </button>
-      <button onclick="navigateTo('about'); toggleMobileMenu()"
+      <button onclick="navigateTo('about')"
         class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2">
         <i data-lucide="user" class="w-4 h-4 text-slate-500"></i> About Dr. Angela Adair
       </button>
-      <button onclick="navigateTo('admin'); toggleMobileMenu()" id="mobile-nav-admin"
+      <button onclick="navigateTo('admin')" id="mobile-nav-admin"
         class="hidden w-full text-left px-3 py-2.5 rounded-lg text-sm font-bold text-[#7F636E] bg-[#F7F2F4] flex items-center gap-2">
         <i data-lucide="shield" class="w-4 h-4"></i> School Admin Panel
       </button>
@@ -2982,7 +2982,15 @@
     }
 
     // NAVIGATION SYSTEM
+    function closeMobileMenu() {
+      const menu = document.getElementById('mobileMenu');
+      if (menu) menu.classList.add('hidden');
+    }
+
     function navigateTo(viewId) {
+      closeMobileMenu();
+      const schoolDrop = document.getElementById('schoolDropdownMenu');
+      if (schoolDrop) schoolDrop.classList.add('hidden');
       document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
       const activeSec = document.getElementById('view-' + viewId);
       if (activeSec) {
