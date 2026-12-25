@@ -237,7 +237,6 @@
         src.start(0);
         this.unlocked = ctx.state === 'running';
       } catch (e) { }
-      updateSoundToggleUI();
       return true;
     },
 
@@ -2064,8 +2063,11 @@
       btn.classList.toggle('bg-slate-100', !enabled);
     }
     if (icon) {
-      icon.setAttribute('data-lucide', enabled ? 'volume-2' : 'volume-x');
-      if (window.lucide) lucide.createIcons();
+      const targetIcon = enabled ? 'volume-2' : 'volume-x';
+      if (icon.getAttribute('data-lucide') !== targetIcon) {
+        icon.setAttribute('data-lucide', targetIcon);
+        if (window.lucide) lucide.createIcons({ icons: window.lucide.icons, nameAttr: 'data-lucide' });
+      }
     }
 
     const chkStd = document.getElementById('soundStandardMode');

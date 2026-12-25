@@ -5,10 +5,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="FacultyWell">
   <meta name="format-detection" content="telephone=no">
-  <meta name="theme-color" content="#0A1128">
+  <meta name="theme-color" content="#1B2E2B">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -94,7 +94,7 @@
       background-color: #FEFCFB;
       color: #0A1128;
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      padding-top: env(safe-area-inset-top, 0px);
+      padding-top: 0;
       padding-bottom: env(safe-area-inset-bottom, 0px);
       -webkit-overflow-scrolling: touch;
       max-width: 100%;
@@ -103,6 +103,7 @@
 
     /* Prevent iOS Safari auto-zoom when tapping inputs (triggers if font < 16px) */
     @media screen and (max-width: 768px) {
+
       input[type="text"],
       input[type="email"],
       input[type="number"],
@@ -115,6 +116,7 @@
 
     /* Mobile touch target minimum standards (Apple HIG) */
     @media (hover: none) and (pointer: coarse) {
+
       button,
       a,
       input,
@@ -203,7 +205,8 @@
       --fw-clay-soft: #F6EFEA;
     }
 
-    html, body {
+    html,
+    body {
       background-color: var(--fw-bg) !important;
       color: var(--fw-ink) !important;
     }
@@ -219,24 +222,88 @@
     }
 
     /* Harmonize existing hex utility classes into the warm peaceful sanctuary palette */
-    .bg-\[\#FEFCFB\], .bg-\[\#FEFCFB\]\/95 { background-color: var(--fw-card) !important; }
-    .bg-\[\#EFF5F6\], .bg-\[\#EDF2F8\] { background-color: var(--fw-sage-soft) !important; }
-    .bg-\[\#F7F2F4\], .bg-\[\#F7F2F4\]\/40, .bg-\[\#F7F2F4\]\/60 { background-color: var(--fw-clay-soft) !important; }
-    .bg-\[\#001F54\] { background-color: var(--fw-primary) !important; }
-    .hover\:bg-\[\#0A1128\]:hover, .bg-\[\#0A1128\] { background-color: var(--fw-primary-dark) !important; }
-    .bg-\[\#55868C\] { background-color: var(--fw-sage) !important; }
-    .bg-\[\#7F636E\] { background-color: var(--fw-clay) !important; }
-    .text-\[\#001F54\] { color: var(--fw-primary) !important; }
-    .text-\[\#0A1128\] { color: var(--fw-ink) !important; }
-    .text-\[\#55868C\] { color: var(--fw-sage) !important; }
-    .text-\[\#7F636E\] { color: var(--fw-clay) !important; }
-    .text-\[\#627282\] { color: var(--fw-muted) !important; }
-    .border-\[\#001F54\], .border-\[\#001F54\]\/20, .border-\[\#001F54\]\/25 { border-color: rgba(38, 65, 60, 0.35) !important; }
-    .border-\[\#55868C\], .border-\[\#55868C\]\/20, .border-\[\#55868C\]\/25, .border-\[\#55868C\]\/30, .border-\[\#55868C\]\/40 { border-color: rgba(91, 127, 112, 0.35) !important; }
-    .from-\[\#7F636E\] { --tw-gradient-from: #8F6562 var(--tw-gradient-from-position) !important; }
-    .to-\[\#001F54\] { --tw-gradient-to: #26413C var(--tw-gradient-to-position) !important; }
-    .from-\[\#55868C\] { --tw-gradient-from: #5B7F70 var(--tw-gradient-from-position) !important; }
-    .to-\[\#7EA9AF\] { --tw-gradient-to: #87A896 var(--tw-gradient-to-position) !important; }
+    .bg-\[\#FEFCFB\],
+    .bg-\[\#FEFCFB\]\/95 {
+      background-color: var(--fw-card) !important;
+    }
+
+    .bg-\[\#EFF5F6\],
+    .bg-\[\#EDF2F8\] {
+      background-color: var(--fw-sage-soft) !important;
+    }
+
+    .bg-\[\#F7F2F4\],
+    .bg-\[\#F7F2F4\]\/40,
+    .bg-\[\#F7F2F4\]\/60 {
+      background-color: var(--fw-clay-soft) !important;
+    }
+
+    .bg-\[\#001F54\] {
+      background-color: var(--fw-primary) !important;
+    }
+
+    .hover\:bg-\[\#0A1128\]:hover,
+    .bg-\[\#0A1128\] {
+      background-color: var(--fw-primary-dark) !important;
+    }
+
+    .bg-\[\#55868C\] {
+      background-color: var(--fw-sage) !important;
+    }
+
+    .bg-\[\#7F636E\] {
+      background-color: var(--fw-clay) !important;
+    }
+
+    .text-\[\#001F54\] {
+      color: var(--fw-primary) !important;
+    }
+
+    .text-\[\#0A1128\] {
+      color: var(--fw-ink) !important;
+    }
+
+    .text-\[\#55868C\] {
+      color: var(--fw-sage) !important;
+    }
+
+    .text-\[\#7F636E\] {
+      color: var(--fw-clay) !important;
+    }
+
+    .text-\[\#627282\] {
+      color: var(--fw-muted) !important;
+    }
+
+    .border-\[\#001F54\],
+    .border-\[\#001F54\]\/20,
+    .border-\[\#001F54\]\/25 {
+      border-color: rgba(38, 65, 60, 0.35) !important;
+    }
+
+    .border-\[\#55868C\],
+    .border-\[\#55868C\]\/20,
+    .border-\[\#55868C\]\/25,
+    .border-\[\#55868C\]\/30,
+    .border-\[\#55868C\]\/40 {
+      border-color: rgba(91, 127, 112, 0.35) !important;
+    }
+
+    .from-\[\#7F636E\] {
+      --tw-gradient-from: #8F6562 var(--tw-gradient-from-position) !important;
+    }
+
+    .to-\[\#001F54\] {
+      --tw-gradient-to: #26413C var(--tw-gradient-to-position) !important;
+    }
+
+    .from-\[\#55868C\] {
+      --tw-gradient-from: #5B7F70 var(--tw-gradient-from-position) !important;
+    }
+
+    .to-\[\#7EA9AF\] {
+      --tw-gradient-to: #87A896 var(--tw-gradient-to-position) !important;
+    }
 
     /* Gentle-on-the-Eyes Low-Glare Mode */
     html[data-theme="gentle"] {
@@ -334,15 +401,22 @@
     html[data-theme="gentle"] #onboardingPosterPrintable * {
       color: #1F2B28 !important;
     }
+
     html[data-theme="gentle"] #onboardingPosterPrintable {
       background-color: #FFFDF9 !important;
     }
 
     /* Sleek 1-page Letter print rules for Onboarding Poster */
     @media print {
-      body.fw-print-poster * { visibility: hidden !important; }
+      body.fw-print-poster * {
+        visibility: hidden !important;
+      }
+
       body.fw-print-poster #onboardingPosterPrintable,
-      body.fw-print-poster #onboardingPosterPrintable * { visibility: visible !important; }
+      body.fw-print-poster #onboardingPosterPrintable * {
+        visibility: visible !important;
+      }
+
       body.fw-print-poster #onboardingPosterPrintable {
         position: fixed !important;
         inset: 0 !important;
@@ -360,8 +434,8 @@
 
 <body class="min-h-screen flex flex-col antialiased selection:bg-brand-accent selection:text-white">
 
-  <!-- TOP ANNOUNCEMENT BAR (Compact Single-Row on Mobile) -->
-  <header class="bg-[#0A1128] text-white text-xs border-b border-[#001F54]">
+  <!-- TOP ANNOUNCEMENT BAR (Extends seamlessly behind iPhone notch / status bar) -->
+  <header class="bg-[#1B2E2B] text-white text-xs border-b border-[#26413C]" style="padding-top: env(safe-area-inset-top, 0px);">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-1.5 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 min-w-0">
         <span id="syncModeBadge"
@@ -384,7 +458,8 @@
               </div>
               <div id="schoolDropdownList"></div>
               <div class="border-t border-gray-100 p-2 bg-gray-50 space-y-1">
-                <button type="button" onclick="openLoginModal('join'); document.getElementById('schoolDropdownMenu').classList.add('hidden')"
+                <button type="button"
+                  onclick="openLoginModal('join'); document.getElementById('schoolDropdownMenu').classList.add('hidden')"
                   class="w-full text-center py-1 px-2 text-[11px] font-semibold text-[#001F54] hover:bg-[#EFF5F6] rounded-md transition-colors">
                   Join School with Code
                 </button>
@@ -419,13 +494,12 @@
     </div>
   </header>
 
-  <!-- MAIN NAVIGATION BAR (Zero Right-Edge Clipping on iPhone & Android) -->
-  <nav class="bg-[#FEFCFB]/95 backdrop-blur-md border-b border-[#55868C]/20 sticky top-0 z-40 shadow-sm">
+  <!-- MAIN NAVIGATION BAR (Solid crisp surface — no frosted haze) -->
+  <nav class="bg-[#FEFCFB] border-b border-[#55868C]/20 sticky top-0 z-40 shadow-sm">
     <div class="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8">
       <div class="flex justify-between h-14 sm:h-16 items-center gap-1.5 sm:gap-2 min-w-0">
         <!-- Logo -->
-        <div class="flex items-center gap-2 cursor-pointer min-w-0 flex-shrink"
-          onclick="navigateTo('request-help')">
+        <div class="flex items-center gap-2 cursor-pointer min-w-0 flex-shrink" onclick="navigateTo('request-help')">
           <img src="icon-192.png" alt="FacultyWell Logo"
             class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl shadow-md shadow-brand-ink/10 flex-shrink-0 object-cover border border-[#55868C]/20"
             onerror="this.onerror=null; this.src='apple-touch-icon.png';">
@@ -435,9 +509,11 @@
                 class="text-sm sm:text-lg font-extrabold tracking-tight text-brand-ink whitespace-nowrap">Faculty<span
                   class="text-brand-accent">Well</span></span>
               <span
-                class="text-[9px] sm:text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 bg-brand-soft text-brand-accent rounded-full border border-blue-100 hidden 2xl:inline-block whitespace-nowrap">Mutual Aid</span>
+                class="text-[9px] sm:text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 bg-brand-soft text-brand-accent rounded-full border border-blue-100 hidden 2xl:inline-block whitespace-nowrap">Mutual
+                Aid</span>
             </div>
-            <p class="text-[11px] text-brand-muted hidden 2xl:block whitespace-nowrap">Teacher-to-Teacher Care, Class Coverage & Wellbeing</p>
+            <p class="text-[11px] text-brand-muted hidden 2xl:block whitespace-nowrap">Teacher-to-Teacher Care, Class
+              Coverage & Wellbeing</p>
           </div>
         </div>
 
@@ -479,7 +555,8 @@
             class="hidden nav-link px-2.5 py-1.5 text-xs xl:text-sm font-bold rounded-lg text-[#7F636E] hover:bg-[#F7F2F4] transition-all flex items-center gap-1.5 whitespace-nowrap flex-shrink-0">
             <i data-lucide="shield" class="w-4 h-4"></i>
             <span>Admin</span>
-            <span id="adminPendingBadge" class="hidden px-1.5 rounded-full text-[10px] bg-amber-500 text-white font-bold">0</span>
+            <span id="adminPendingBadge"
+              class="hidden px-1.5 rounded-full text-[10px] bg-amber-500 text-white font-bold">0</span>
           </button>
         </div>
 
@@ -507,12 +584,15 @@
               <i data-lucide="log-in" class="w-3.5 h-3.5 text-[#55868C]"></i>
               <span>Sign In</span>
             </button>
-            <div id="navUserPill" class="hidden flex items-center gap-1 bg-[#EFF5F6] border border-[#55868C]/30 rounded-xl px-2 py-1 text-xs text-[#001F54] font-bold">
-              <button type="button" onclick="openProfileModal()" class="flex items-center gap-1.5 hover:underline" title="Edit my profile, position & room">
+            <div id="navUserPill"
+              class="hidden flex items-center gap-1 bg-[#EFF5F6] border border-[#55868C]/30 rounded-xl px-2 py-1 text-xs text-[#001F54] font-bold">
+              <button type="button" onclick="openProfileModal()" class="flex items-center gap-1.5 hover:underline"
+                title="Edit my profile, position & room">
                 <span class="w-2 h-2 rounded-full bg-emerald-500 flex-shrink-0"></span>
                 <span id="navUserEmailDisplay" class="max-w-[90px] xl:max-w-[130px] truncate">Staff</span>
               </button>
-              <button type="button" onclick="logoutUser()" class="text-slate-400 hover:text-rose-600 transition-colors ml-0.5" title="Sign Out">
+              <button type="button" onclick="logoutUser()"
+                class="text-slate-400 hover:text-rose-600 transition-colors ml-0.5" title="Sign Out">
                 <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
               </button>
             </div>
@@ -537,7 +617,8 @@
 
     <!-- Mobile Navigation Drawer -->
     <div id="mobileMenu" class="hidden lg:hidden border-t border-[#55868C]/20 bg-[#FEFCFB] px-4 pt-2 pb-4 space-y-1.5">
-      <div id="mobileAuthBanner" class="p-3 rounded-xl bg-[#EFF5F6] border border-[#55868C]/30 flex items-center justify-between gap-2 mb-2">
+      <div id="mobileAuthBanner"
+        class="p-3 rounded-xl bg-[#EFF5F6] border border-[#55868C]/30 flex items-center justify-between gap-2 mb-2">
         <div class="flex items-center gap-2 min-w-0">
           <i data-lucide="user-check" class="w-4 h-4 text-[#55868C] flex-shrink-0"></i>
           <div class="min-w-0">
@@ -590,9 +671,11 @@
   </nav>
 
   <!-- SERVICE WORKER UPDATE BANNER -->
-  <div id="swUpdateBanner" class="hidden bg-[#001F54] text-white px-4 py-2 text-xs flex items-center justify-center gap-3 z-40">
+  <div id="swUpdateBanner"
+    class="hidden bg-[#001F54] text-white px-4 py-2 text-xs flex items-center justify-center gap-3 z-40">
     <span>A newer version of FacultyWell is available.</span>
-    <button type="button" onclick="applySwUpdate()" class="px-2.5 py-1 rounded-lg bg-[#55868C] text-white font-bold">Tap to Refresh</button>
+    <button type="button" onclick="applySwUpdate()" class="px-2.5 py-1 rounded-lg bg-[#55868C] text-white font-bold">Tap
+      to Refresh</button>
   </div>
 
   <!-- ACTIVE LOCKDOWN FULL-WIDTH ALERT BANNER -->
@@ -607,8 +690,12 @@
         <p id="lockdownBannerDetail" class="text-xs text-white/95"></p>
       </div>
       <div class="flex items-center gap-2 flex-wrap flex-shrink-0">
-        <button type="button" onclick="silenceLockdownLocally()" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 text-xs font-bold">Mute Alarm Here</button>
-        <button type="button" id="lockdownLiftBtn" onclick="liftActiveLockdown()" class="hidden px-3.5 py-1.5 rounded-xl bg-white text-rose-800 hover:bg-rose-50 text-xs font-extrabold shadow">All Clear / Lift Lockdown</button>
+        <button type="button" onclick="silenceLockdownLocally()"
+          class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 text-xs font-bold">Mute
+          Alarm Here</button>
+        <button type="button" id="lockdownLiftBtn" onclick="liftActiveLockdown()"
+          class="hidden px-3.5 py-1.5 rounded-xl bg-white text-rose-800 hover:bg-rose-50 text-xs font-extrabold shadow">All
+          Clear / Lift Lockdown</button>
       </div>
     </div>
   </div>
@@ -621,9 +708,12 @@
         <span class="text-[#627282] text-[11px]" id="dutyPresenceUpdated">Set status for today</span>
       </div>
       <div class="flex items-center gap-1.5 flex-wrap">
-        <button type="button" id="presence-btn-available" onclick="setMyPresenceStatus('available')" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-colors">On Campus / Available</button>
-        <button type="button" id="presence-btn-busy" onclick="setMyPresenceStatus('busy')" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-colors">With Student / Busy</button>
-        <button type="button" id="presence-btn-away" onclick="setMyPresenceStatus('away')" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-colors">Not Here Today</button>
+        <button type="button" id="presence-btn-available" onclick="setMyPresenceStatus('available')"
+          class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-colors">On Campus / Available</button>
+        <button type="button" id="presence-btn-busy" onclick="setMyPresenceStatus('busy')"
+          class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-colors">With Student / Busy</button>
+        <button type="button" id="presence-btn-away" onclick="setMyPresenceStatus('away')"
+          class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-colors">Not Here Today</button>
       </div>
     </div>
   </div>
@@ -645,7 +735,8 @@
 
         <!-- HERO HEADER -->
         <div class="text-center max-w-3xl mx-auto space-y-4">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-[#EFF5F6] text-[#55868C] border border-[#55868C]/30">
+          <div
+            class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-[#EFF5F6] text-[#55868C] border border-[#55868C]/30">
             <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
             <span>Confidential, Safe & Collegial Peer Support</span>
           </div>
@@ -681,7 +772,8 @@
                   class="hidden px-3 py-1.5 rounded-full text-xs font-bold bg-[#26413C] text-white hover:opacity-90 shadow-sm whitespace-nowrap">
                   Need 5-Min Cover Now
                 </button>
-                <span class="text-xs font-bold px-2.5 py-1 bg-[#EFF5F6] text-[#55868C] rounded-full border border-[#55868C]/30 whitespace-nowrap flex-shrink-0"
+                <span
+                  class="text-xs font-bold px-2.5 py-1 bg-[#EFF5F6] text-[#55868C] rounded-full border border-[#55868C]/30 whitespace-nowrap flex-shrink-0"
                   id="selectedOptionsCounter">1 selected</span>
               </div>
             </div>
@@ -868,14 +960,18 @@
                   </div>
 
                   <!-- Sub-options for Counselor -->
-                  <div id="sub-counselor-box" class="hidden mt-3 pt-3 border-t border-[#55868C]/30 flex flex-wrap gap-1.5"
+                  <div id="sub-counselor-box"
+                    class="hidden mt-3 pt-3 border-t border-[#55868C]/30 flex flex-wrap gap-1.5"
                     onclick="event.stopPropagation()">
                     <button type="button" onclick="selectSubOption('need-counselor', 'Student Guidance Check-In', this)"
-                      class="sub-chip px-2.5 py-1 text-xs rounded-lg font-bold border border-[#55868C]/30 bg-white text-[#55868C] hover:bg-[#EFF5F6] transition-colors">Student Guidance Check-In</button>
+                      class="sub-chip px-2.5 py-1 text-xs rounded-lg font-bold border border-[#55868C]/30 bg-white text-[#55868C] hover:bg-[#EFF5F6] transition-colors">Student
+                      Guidance Check-In</button>
                     <button type="button" onclick="selectSubOption('need-counselor', 'Immediate Crisis Support', this)"
-                      class="sub-chip px-2.5 py-1 text-xs rounded-lg font-bold border border-[#55868C]/30 bg-white text-[#55868C] hover:bg-[#EFF5F6] transition-colors">Immediate Crisis Support</button>
+                      class="sub-chip px-2.5 py-1 text-xs rounded-lg font-bold border border-[#55868C]/30 bg-white text-[#55868C] hover:bg-[#EFF5F6] transition-colors">Immediate
+                      Crisis Support</button>
                     <button type="button" onclick="selectSubOption('need-counselor', 'Social-Emotional Debrief', this)"
-                      class="sub-chip px-2.5 py-1 text-xs rounded-lg font-bold border border-[#55868C]/30 bg-white text-[#55868C] hover:bg-[#EFF5F6] transition-colors">Social-Emotional Debrief</button>
+                      class="sub-chip px-2.5 py-1 text-xs rounded-lg font-bold border border-[#55868C]/30 bg-white text-[#55868C] hover:bg-[#EFF5F6] transition-colors">Social-Emotional
+                      Debrief</button>
                   </div>
                 </div>
 
@@ -900,7 +996,8 @@
                   </div>
 
                   <!-- Sub-options for Supplies -->
-                  <div id="sub-supplies-box" class="hidden mt-3 pt-3 border-t border-[#001F54]/20 flex flex-wrap gap-1.5"
+                  <div id="sub-supplies-box"
+                    class="hidden mt-3 pt-3 border-t border-[#001F54]/20 flex flex-wrap gap-1.5"
                     onclick="event.stopPropagation()">
                     <button type="button" onclick="selectSubOption('supplies-copies', 'Urgent Print Copies Run', this)"
                       class="sub-chip px-2.5 py-1 text-xs rounded-lg font-bold border border-[#001F54]/20 bg-white text-[#001F54] hover:bg-[#EDF2F8] transition-colors">Urgent
@@ -990,9 +1087,11 @@
             </div>
 
             <!-- FERPA PRIVACY REMINDER -->
-            <p class="mt-3 text-[11px] text-[#627282] bg-[#EFF5F6]/70 border border-[#55868C]/20 rounded-xl px-3 py-2 flex items-center gap-2">
+            <p
+              class="mt-3 text-[11px] text-[#627282] bg-[#EFF5F6]/70 border border-[#55868C]/20 rounded-xl px-3 py-2 flex items-center gap-2">
               <i data-lucide="shield-check" class="w-3.5 h-3.5 text-[#55868C] flex-shrink-0"></i>
-              <span><strong>Privacy reminder:</strong> Do not enter student names or sensitive medical details — use room # and request type only.</span>
+              <span><strong>Privacy reminder:</strong> Do not enter student names or sensitive medical details — use
+                room # and request type only.</span>
             </p>
 
             <!-- URGENCY & SUBMIT -->
@@ -1114,7 +1213,8 @@
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Your Base Location / Room</label>
-                <input type="text" id="helperLocationInput" value="" placeholder="Select or type room / location" autocomplete="off"
+                <input type="text" id="helperLocationInput" value="" placeholder="Select or type room / location"
+                  autocomplete="off"
                   class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 bg-white">
               </div>
             </div>
@@ -1291,9 +1391,11 @@
             <i data-lucide="feather" class="w-3.5 h-3.5"></i>
             <span>Educator Mindfulness &amp; Nervous System Care</span>
           </div>
-          <h1 class="text-3xl sm:text-4xl font-extrabold text-brand-ink">Educator Wellbeing &amp; Interactive Practices</h1>
+          <h1 class="text-3xl sm:text-4xl font-extrabold text-brand-ink">Educator Wellbeing &amp; Interactive Practices
+          </h1>
           <p class="text-base text-brand-muted">
-            Ground yourself between periods. Gentle soundscapes, guided breathing, somatic resets, and confidential wellbeing check-ins grounded in Dr. Angela Adair&rsquo;s educational resilience research.
+            Ground yourself between periods. Gentle soundscapes, guided breathing, somatic resets, and confidential
+            wellbeing check-ins grounded in Dr. Angela Adair&rsquo;s educational resilience research.
           </p>
         </div>
 
@@ -1333,7 +1435,7 @@
               <div>
                 <span class="text-xs font-bold text-brand-accent uppercase tracking-wider">Interactive Nervous System
                   Reset</span>
-                <h3 class="text-2xl font-bold text-brand-ink mt-1" id="breathTitle">Guided Box Breathing (Samavritti)
+                <h3 class="text-2xl font-bold text-brand-ink mt-1" id="breathTitle">Guided Box Breathing
                 </h3>
                 <p class="text-sm text-brand-muted mt-2 leading-relaxed" id="breathDescription">
                   Used by educators and emergency responders to immediately halt sympathetic "fight-or-flight" overdrive
@@ -1343,33 +1445,33 @@
               </div>
 
               <!-- Interactive Controls -->
-              <div class="flex items-center gap-3 pt-2">
+              <div class="flex flex-wrap items-center gap-3 pt-2">
                 <button id="toggleBreathBtn" onclick="toggleBreathingGuide()"
-                  class="px-6 py-3 rounded-xl bg-[#001F54] hover:bg-[#0A1128] text-white font-bold text-sm shadow-md transition-all flex items-center gap-2">
+                  class="flex-1 sm:flex-none justify-center px-5 py-3 rounded-xl bg-[#001F54] hover:bg-[#0A1128] text-white font-bold text-sm shadow-md transition-all flex items-center gap-2 whitespace-nowrap">
                   <i data-lucide="play" id="breathPlayIcon" class="w-4 h-4"></i>
                   <span id="breathPlayLabel">Start Breathing Guide</span>
                 </button>
 
                 <button onclick="resetBreathingGuide()"
-                  class="px-4 py-3 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 font-semibold text-sm transition-colors flex items-center gap-1.5">
+                  class="px-4 py-3 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 font-semibold text-sm transition-colors flex items-center gap-1.5 whitespace-nowrap">
                   <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
                   <span>Reset</span>
                 </button>
 
-                <div class="ml-auto flex items-center space-x-2 text-xs font-bold text-slate-600">
-                  <span>Cycle:</span>
+                <div class="w-full sm:w-auto sm:ml-auto flex items-center justify-between sm:justify-end gap-2 px-3 py-2 rounded-xl bg-[#F2F0EA] border border-[#DCE2DC] text-xs font-bold text-slate-600 whitespace-nowrap">
+                  <span>Breath Cycle</span>
                   <span id="cycleCounterBadge"
-                    class="px-2.5 py-1 bg-slate-100 rounded-md font-mono text-brand-accent text-sm">0 / 4</span>
+                    class="px-2.5 py-0.5 bg-white rounded-lg font-mono text-brand-accent text-sm whitespace-nowrap">0 / 4</span>
                 </div>
               </div>
 
               <!-- Silent Visual Pacing Indicator -->
-              <div class="pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
+              <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
                 <span class="flex items-center gap-1.5">
-                  <i data-lucide="eye" class="w-4 h-4 text-brand-accent"></i>
-                  Visual tranquil pacing pacer (completely silent)
+                  <i data-lucide="eye" class="w-4 h-4 text-brand-accent flex-shrink-0"></i>
+                  Visual pacing guide (silent)
                 </span>
-                <span class="text-[11px] font-semibold text-slate-400 font-mono">Silent Guide</span>
+                <span class="text-[11px] font-semibold text-slate-400 font-mono whitespace-nowrap">Silent Guide</span>
               </div>
             </div>
 
@@ -1514,13 +1616,18 @@
           <div class="glass-card rounded-3xl p-6 sm:p-7 border border-slate-200 space-y-4">
             <div class="flex items-start justify-between gap-2 flex-wrap">
               <div>
-                <span class="text-[10px] font-bold uppercase tracking-wider text-[#55868C]">Private Personal Baseline</span>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-[#55868C]">Private Personal
+                  Baseline</span>
                 <h3 class="text-lg font-bold text-[#0A1128] mt-0.5">My Wellbeing Snapshot (PERMA)</h3>
-                <p class="text-[11px] text-[#627282]">Private to your account — administrators cannot see individual scores.</p>
+                <p class="text-[11px] text-[#627282]">Private to your account — administrators cannot see individual
+                  scores.</p>
               </div>
               <div class="flex gap-1.5">
-                <button type="button" onclick="openPermaModal('pre')" class="px-2.5 py-1.5 rounded-xl bg-[#EFF5F6] text-[#001F54] text-xs font-bold border border-[#55868C]/30">Pre Check-In</button>
-                <button type="button" onclick="openPermaModal('post')" class="px-2.5 py-1.5 rounded-xl bg-[#001F54] text-white text-xs font-bold">Post Check-In</button>
+                <button type="button" onclick="openPermaModal('pre')"
+                  class="px-2.5 py-1.5 rounded-xl bg-[#EFF5F6] text-[#001F54] text-xs font-bold border border-[#55868C]/30">Pre
+                  Check-In</button>
+                <button type="button" onclick="openPermaModal('post')"
+                  class="px-2.5 py-1.5 rounded-xl bg-[#001F54] text-white text-xs font-bold">Post Check-In</button>
               </div>
             </div>
             <div id="myPermaSnapshot" class="space-y-2"></div>
@@ -1529,11 +1636,15 @@
           <div class="glass-card rounded-3xl p-6 sm:p-7 border border-slate-200 space-y-4">
             <div class="flex items-start justify-between gap-2 flex-wrap">
               <div>
-                <span class="text-[10px] font-bold uppercase tracking-wider text-[#7F636E]">Care After Hard Moments</span>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-[#7F636E]">Care After Hard
+                  Moments</span>
                 <h3 class="text-lg font-bold text-[#0A1128] mt-0.5">Support &amp; Staff Assistance (EAP)</h3>
-                <p class="text-[11px] text-[#627282]">Confidential support after difficult incidents, drills, or heavy weeks.</p>
+                <p class="text-[11px] text-[#627282]">Confidential support after difficult incidents, drills, or heavy
+                  weeks.</p>
               </div>
-              <button type="button" onclick="openRecoveryModal('Take two quiet minutes whenever a moment feels heavy.')" class="px-3 py-1.5 rounded-xl bg-[#F7F2F4] text-[#7F636E] text-xs font-bold border border-[#7F636E]/30">Open Reset Card</button>
+              <button type="button" onclick="openRecoveryModal('Take two quiet minutes whenever a moment feels heavy.')"
+                class="px-3 py-1.5 rounded-xl bg-[#F7F2F4] text-[#7F636E] text-xs font-bold border border-[#7F636E]/30">Open
+                Reset Card</button>
             </div>
             <div id="wellbeingEapList" class="space-y-2"></div>
           </div>
@@ -1558,11 +1669,13 @@
           </div>
           <h1 class="text-3xl sm:text-4xl font-extrabold text-[#0A1128]">Interactive Educator SMART Goals & Journal</h1>
           <p class="text-base text-[#627282]">
-            Move from overwhelming to-do lists to sustainable habits. Unload your thoughts with the guided Brain Dump journal, then formulate research-backed boundaries that protect your instructional energy.
+            Move from overwhelming to-do lists to sustainable habits. Unload your thoughts with the guided Brain Dump
+            journal, then formulate research-backed boundaries that protect your instructional energy.
           </p>
 
           <!-- MODE SWITCHER PILL (SMART Goals vs Brain Dump Journal) -->
-          <div class="flex items-center justify-center gap-2 max-w-sm mx-auto p-1.5 rounded-2xl bg-[#EFF5F6] border border-[#55868C]/30 text-xs font-bold pt-1">
+          <div
+            class="flex items-center justify-center gap-2 max-w-sm mx-auto p-1.5 rounded-2xl bg-[#EFF5F6] border border-[#55868C]/30 text-xs font-bold pt-1">
             <button id="tab-btn-smart-builder" type="button" onclick="switchSmartView('builder')"
               class="flex-1 py-2 px-3 rounded-xl bg-[#001F54] text-white shadow-sm flex items-center justify-center gap-1.5 transition-all">
               <i data-lucide="target" class="w-4 h-4"></i>
@@ -1626,16 +1739,19 @@
             <!-- SMART FORM INPUTS (CLEAN OF AUTO-TEXT WITH IMMEDIATE EXAMPLE GUIDANCE) -->
             <div class="space-y-4">
               <!-- S: Specific -->
-              <div class="p-4 rounded-2xl border border-slate-200 bg-white hover:border-indigo-300 transition-colors space-y-1.5">
+              <div
+                class="p-4 rounded-2xl border border-slate-200 bg-white hover:border-indigo-300 transition-colors space-y-1.5">
                 <label
                   class="flex flex-wrap items-center gap-2 text-xs font-extrabold text-[#001F54] uppercase tracking-wider">
                   <span
                     class="w-5 h-5 rounded-full bg-[#001F54] text-white flex items-center justify-center font-bold text-[11px] flex-shrink-0">S</span>
                   <span>Specific — What boundary will you create?</span>
                 </label>
-                <div class="text-[11px] text-slate-500 bg-[#EFF5F6]/70 px-2.5 py-1 rounded-lg border border-[#55868C]/20 flex items-start gap-1.5">
+                <div
+                  class="text-[11px] text-slate-500 bg-[#EFF5F6]/70 px-2.5 py-1 rounded-lg border border-[#55868C]/20 flex items-start gap-1.5">
                   <span class="font-bold text-[#001F54] flex-shrink-0">Example:</span>
-                  <span class="italic text-slate-700">"Leave the school building by 4:15 PM every Tuesday and Thursday without bringing grading home."</span>
+                  <span class="italic text-slate-700">"Leave the school building by 4:15 PM every Tuesday and Thursday
+                    without bringing grading home."</span>
                 </div>
                 <textarea rows="2" id="smartSpecific"
                   class="w-full text-xs sm:text-sm text-slate-800 font-medium border-0 focus:ring-0 p-0 placeholder:text-slate-400 resize-none break-words leading-relaxed mt-1"
@@ -1643,16 +1759,19 @@
               </div>
 
               <!-- M: Measurable -->
-              <div class="p-4 rounded-2xl border border-slate-200 bg-white hover:border-indigo-300 transition-colors space-y-1.5">
+              <div
+                class="p-4 rounded-2xl border border-slate-200 bg-white hover:border-indigo-300 transition-colors space-y-1.5">
                 <label
                   class="flex flex-wrap items-center gap-2 text-xs font-extrabold text-[#001F54] uppercase tracking-wider">
                   <span
                     class="w-5 h-5 rounded-full bg-[#001F54] text-white flex items-center justify-center font-bold text-[11px] flex-shrink-0">M</span>
                   <span>Measurable — How will you track progress?</span>
                 </label>
-                <div class="text-[11px] text-slate-500 bg-[#EFF5F6]/70 px-2.5 py-1 rounded-lg border border-[#55868C]/20 flex items-start gap-1.5">
+                <div
+                  class="text-[11px] text-slate-500 bg-[#EFF5F6]/70 px-2.5 py-1 rounded-lg border border-[#55868C]/20 flex items-start gap-1.5">
                   <span class="font-bold text-[#001F54] flex-shrink-0">Example:</span>
-                  <span class="italic text-slate-700">"Log departure times in phone calendar, targeting 8 successful days per month."</span>
+                  <span class="italic text-slate-700">"Log departure times in phone calendar, targeting 8 successful
+                    days per month."</span>
                 </div>
                 <textarea rows="2" id="smartMeasurable"
                   class="w-full text-xs sm:text-sm text-slate-800 font-medium border-0 focus:ring-0 p-0 placeholder:text-slate-400 resize-none break-words leading-relaxed mt-1"
@@ -1660,16 +1779,19 @@
               </div>
 
               <!-- A: Achievable -->
-              <div class="p-4 rounded-2xl border border-slate-200 bg-white hover:border-indigo-300 transition-colors space-y-1.5">
+              <div
+                class="p-4 rounded-2xl border border-slate-200 bg-white hover:border-indigo-300 transition-colors space-y-1.5">
                 <label
                   class="flex flex-wrap items-center gap-2 text-xs font-extrabold text-[#55868C] uppercase tracking-wider">
                   <span
                     class="w-5 h-5 rounded-full bg-[#55868C] text-white flex items-center justify-center font-bold text-[11px] flex-shrink-0">A</span>
                   <span>Achievable — What system or support makes this realistic?</span>
                 </label>
-                <div class="text-[11px] text-slate-500 bg-[#EFF5F6]/70 px-2.5 py-1 rounded-lg border border-[#55868C]/20 flex items-start gap-1.5">
+                <div
+                  class="text-[11px] text-slate-500 bg-[#EFF5F6]/70 px-2.5 py-1 rounded-lg border border-[#55868C]/20 flex items-start gap-1.5">
                   <span class="font-bold text-[#55868C] flex-shrink-0">Example:</span>
-                  <span class="italic text-slate-700">"Pack teaching bag during 5th period prep and arrange prompt walkout with a planning partner."</span>
+                  <span class="italic text-slate-700">"Pack teaching bag during 5th period prep and arrange prompt
+                    walkout with a planning partner."</span>
                 </div>
                 <textarea rows="2" id="smartAchievable"
                   class="w-full text-xs sm:text-sm text-slate-800 font-medium border-0 focus:ring-0 p-0 placeholder:text-slate-400 resize-none break-words leading-relaxed mt-1"
@@ -1677,16 +1799,19 @@
               </div>
 
               <!-- R: Relevant -->
-              <div class="p-4 rounded-2xl border border-slate-200 bg-white hover:border-indigo-300 transition-colors space-y-1.5">
+              <div
+                class="p-4 rounded-2xl border border-slate-200 bg-white hover:border-indigo-300 transition-colors space-y-1.5">
                 <label
                   class="flex flex-wrap items-center gap-2 text-xs font-extrabold text-[#55868C] uppercase tracking-wider">
                   <span
                     class="w-5 h-5 rounded-full bg-[#55868C] text-white flex items-center justify-center font-bold text-[11px] flex-shrink-0">R</span>
                   <span>Relevant — Why does this matter for your wellbeing?</span>
                 </label>
-                <div class="text-[11px] text-slate-500 bg-[#EFF5F6]/70 px-2.5 py-1 rounded-lg border border-[#55868C]/20 flex items-start gap-1.5">
+                <div
+                  class="text-[11px] text-slate-500 bg-[#EFF5F6]/70 px-2.5 py-1 rounded-lg border border-[#55868C]/20 flex items-start gap-1.5">
                   <span class="font-bold text-[#55868C] flex-shrink-0">Example:</span>
-                  <span class="italic text-slate-700">"Preventing chronic evening fatigue allows me to stay patient with students and present with family."</span>
+                  <span class="italic text-slate-700">"Preventing chronic evening fatigue allows me to stay patient with
+                    students and present with family."</span>
                 </div>
                 <textarea rows="2" id="smartRelevant"
                   class="w-full text-xs sm:text-sm text-slate-800 font-medium border-0 focus:ring-0 p-0 placeholder:text-slate-400 resize-none break-words leading-relaxed mt-1"
@@ -1694,16 +1819,19 @@
               </div>
 
               <!-- T: Time-bound -->
-              <div class="p-4 rounded-2xl border border-slate-200 bg-white hover:border-indigo-300 transition-colors space-y-1.5">
+              <div
+                class="p-4 rounded-2xl border border-slate-200 bg-white hover:border-indigo-300 transition-colors space-y-1.5">
                 <label
                   class="flex flex-wrap items-center gap-2 text-xs font-extrabold text-[#7F636E] uppercase tracking-wider">
                   <span
                     class="w-5 h-5 rounded-full bg-[#7F636E] text-white flex items-center justify-center font-bold text-[11px] flex-shrink-0">T</span>
                   <span>Time-bound — Target review date or milestone period</span>
                 </label>
-                <div class="text-[11px] text-slate-500 bg-[#F7F2F4]/70 px-2.5 py-1 rounded-lg border border-[#7F636E]/20 flex items-start gap-1.5">
+                <div
+                  class="text-[11px] text-slate-500 bg-[#F7F2F4]/70 px-2.5 py-1 rounded-lg border border-[#7F636E]/20 flex items-start gap-1.5">
                   <span class="font-bold text-[#7F636E] flex-shrink-0">Example:</span>
-                  <span class="italic text-slate-700">"Review at 4 weeks (End of Month 1) during team collaboration block."</span>
+                  <span class="italic text-slate-700">"Review at 4 weeks (End of Month 1) during team collaboration
+                    block."</span>
                 </div>
                 <textarea rows="2" id="smartTimeBound"
                   class="w-full text-xs sm:text-sm text-slate-800 font-medium border-0 focus:ring-0 p-0 placeholder:text-slate-400 resize-none break-words leading-relaxed mt-1"
@@ -1771,9 +1899,11 @@
               class="no-print p-3 rounded-xl bg-[#EDF3EF] border border-[#5B7F70]/30 flex items-center justify-between gap-2 text-xs text-[#26413C] flex-wrap">
               <span class="flex items-center gap-1.5 font-medium">
                 <i data-lucide="lock" class="w-4 h-4 text-[#5B7F70] flex-shrink-0"></i>
-                <span><strong>Private to your account</strong> — school administrators cannot see your SMART goals, journal, or individual PERMA answers.</span>
+                <span><strong>Private to your account</strong> — school administrators cannot see your SMART goals,
+                  journal, or individual PERMA answers.</span>
               </span>
-              <button onclick="copySmartGoalsToClipboard()" class="font-bold underline hover:opacity-80">Copy All</button>
+              <button onclick="copySmartGoalsToClipboard()" class="font-bold underline hover:opacity-80">Copy
+                All</button>
             </div>
 
             <!-- Goal Cards Container -->
@@ -1799,7 +1929,8 @@
                   Unfiltered cognitive unburdening. Write freely without editing yourself before setting goals.
                 </p>
               </div>
-              <span class="text-[11px] font-bold px-2.5 py-1 bg-[#EFF5F6] text-[#55868C] rounded-full border border-[#55868C]/30 flex items-center gap-1 whitespace-nowrap">
+              <span
+                class="text-[11px] font-bold px-2.5 py-1 bg-[#EFF5F6] text-[#55868C] rounded-full border border-[#55868C]/30 flex items-center gap-1 whitespace-nowrap">
                 <i data-lucide="lock" class="w-3 h-3"></i> Private — Admins Cannot View
               </span>
             </div>
@@ -1810,23 +1941,28 @@
                 Click a Prompt to Spark Clarity:
               </label>
               <div class="flex flex-wrap gap-1.5">
-                <button type="button" onclick="insertJournalPrompt('⏰ Where did my planning block actually vanish today? ')"
+                <button type="button"
+                  onclick="insertJournalPrompt('⏰ Where did my planning block actually vanish today? ')"
                   class="prompt-chip px-2.5 py-1 text-xs rounded-lg font-semibold border border-slate-200 bg-white text-slate-700 hover:border-[#55868C] hover:bg-[#EFF5F6] transition-colors">
                   ⏰ Planning Time Leak
                 </button>
-                <button type="button" onclick="insertJournalPrompt('🎒 What grading or paperwork could I realistically simplify, automate, or drop? ')"
+                <button type="button"
+                  onclick="insertJournalPrompt('🎒 What grading or paperwork could I realistically simplify, automate, or drop? ')"
                   class="prompt-chip px-2.5 py-1 text-xs rounded-lg font-semibold border border-slate-200 bg-white text-slate-700 hover:border-[#55868C] hover:bg-[#EFF5F6] transition-colors">
                   🎒 Grading Overload
                 </button>
-                <button type="button" onclick="insertJournalPrompt('🚪 What time did I leave school this week vs. when I planned to leave? What kept me? ')"
+                <button type="button"
+                  onclick="insertJournalPrompt('🚪 What time did I leave school this week vs. when I planned to leave? What kept me? ')"
                   class="prompt-chip px-2.5 py-1 text-xs rounded-lg font-semibold border border-slate-200 bg-white text-slate-700 hover:border-[#55868C] hover:bg-[#EFF5F6] transition-colors">
                   🚪 Departure Boundary
                 </button>
-                <button type="button" onclick="insertJournalPrompt('⚡ What classroom transition or student interaction drained the most emotional energy? ')"
+                <button type="button"
+                  onclick="insertJournalPrompt('⚡ What classroom transition or student interaction drained the most emotional energy? ')"
                   class="prompt-chip px-2.5 py-1 text-xs rounded-lg font-semibold border border-slate-200 bg-white text-slate-700 hover:border-[#7F636E] hover:bg-[#F7F2F4] transition-colors">
                   ⚡ Emotional Drain
                 </button>
-                <button type="button" onclick="insertJournalPrompt('🤝 Who is one colleague I could lean on or check in with for mutual accountability? ')"
+                <button type="button"
+                  onclick="insertJournalPrompt('🤝 Who is one colleague I could lean on or check in with for mutual accountability? ')"
                   class="prompt-chip px-2.5 py-1 text-xs rounded-lg font-semibold border border-slate-200 bg-white text-slate-700 hover:border-[#001F54] hover:bg-[#EDF2F8] transition-colors">
                   🤝 Peer Mentoring
                 </button>
@@ -1847,17 +1983,22 @@
               </div>
             </div>
 
-<!-- INTELLIGENT CUSTOMIZED BRIDGE TO SMART GOALS -->
-            <div class="p-5 rounded-2xl bg-gradient-to-r from-[#EFF5F6] to-[#EDF2F8] border border-[#55868C]/30 space-y-3.5">
+            <!-- INTELLIGENT CUSTOMIZED BRIDGE TO SMART GOALS -->
+            <div
+              class="p-5 rounded-2xl bg-gradient-to-r from-[#EFF5F6] to-[#EDF2F8] border border-[#55868C]/30 space-y-3.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h4 class="text-xs font-bold text-[#001F54] uppercase tracking-wider flex items-center gap-1.5">
                   <i data-lucide="sparkles" class="w-4 h-4 text-[#55868C]"></i>
                   Transform Reflection into Custom SMART Goal
                 </h4>
-                <span class="text-[10px] font-bold px-2 py-0.5 bg-white text-[#55868C] rounded-full border border-[#55868C]/20 shadow-xs">Intelligent Customization</span>
+                <span
+                  class="text-[10px] font-bold px-2 py-0.5 bg-white text-[#55868C] rounded-full border border-[#55868C]/20 shadow-xs">Intelligent
+                  Customization</span>
               </div>
               <p class="text-xs text-[#627282] leading-relaxed">
-                Rather than forcing a generic template, FacultyWell analyzes your specific words—identifying what is draining your time and energy—and formulates a tailored, research-grounded boundary goal uniquely customized for you.
+                Rather than forcing a generic template, FacultyWell analyzes your specific words—identifying what is
+                draining your time and energy—and formulates a tailored, research-grounded boundary goal uniquely
+                customized for you.
               </p>
               <button type="button" onclick="synthesizeCustomSmartGoal()"
                 class="w-full py-3 px-4 rounded-xl bg-[#001F54] hover:bg-[#0A1128] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all">
@@ -1913,57 +2054,74 @@
               <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
               <span>Evidence-Based Educational Leadership Framework</span>
             </div>
-            <h3 class="text-2xl font-extrabold text-[#0A1128] tracking-tight">The Science Behind Educator SMART Goals</h3>
+            <h3 class="text-2xl font-extrabold text-[#0A1128] tracking-tight">The Science Behind Educator SMART Goals
+            </h3>
             <p class="text-xs sm:text-sm text-[#627282] mt-1.5 leading-relaxed">
-              Why traditional to-do lists accelerate teacher burnout—and how structured boundary habits protect instructional longevity according to cognitive and organizational psychology.
+              Why traditional to-do lists accelerate teacher burnout—and how structured boundary habits protect
+              instructional longevity according to cognitive and organizational psychology.
             </p>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 pt-2">
             <!-- Research Pillar 1 -->
-            <div class="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-2.5 hover:shadow-md transition-shadow">
+            <div
+              class="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-2.5 hover:shadow-md transition-shadow">
               <div class="w-9 h-9 rounded-xl bg-[#EDF2F8] text-[#001F54] flex items-center justify-center font-bold">
                 <i data-lucide="crosshair" class="w-4 h-4"></i>
               </div>
               <h4 class="text-sm font-bold text-[#0A1128]">1. Locke & Latham's Specificity</h4>
               <p class="text-xs text-[#627282] leading-relaxed">
-                Empirical meta-analyses confirm that vague intentions (<em>"I'll try to leave earlier"</em>) fail under high-stress classroom environments. Specific targets (<em>"Leave by 4:15 PM Tuesdays"</em>) reduce decision fatigue and boost goal attainment by over 90%.
+                Empirical meta-analyses confirm that vague intentions (<em>"I'll try to leave earlier"</em>) fail under
+                high-stress classroom environments. Specific targets (<em>"Leave by 4:15 PM Tuesdays"</em>) reduce
+                decision fatigue and boost goal attainment by over 90%.
               </p>
-              <span class="inline-block text-[10px] font-bold text-[#001F54] font-mono">Locke & Latham (1990, 2002)</span>
+              <span class="inline-block text-[10px] font-bold text-[#001F54] font-mono">Locke & Latham (1990,
+                2002)</span>
             </div>
 
             <!-- Research Pillar 2 -->
-            <div class="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-2.5 hover:shadow-md transition-shadow">
+            <div
+              class="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-2.5 hover:shadow-md transition-shadow">
               <div class="w-9 h-9 rounded-xl bg-[#EFF5F6] text-[#55868C] flex items-center justify-center font-bold">
                 <i data-lucide="git-branch" class="w-4 h-4"></i>
               </div>
               <h4 class="text-sm font-bold text-[#0A1128]">2. Implementation Intentions</h4>
               <p class="text-xs text-[#627282] leading-relaxed">
-                Peter Gollwitzer’s <em>"If-Then"</em> contingency planning creates automatic psychological reflexes: <em>"If 5th period prep begins, then I pack my departure bag."</em> Triples adherence even during demanding testing weeks.
+                Peter Gollwitzer’s <em>"If-Then"</em> contingency planning creates automatic psychological reflexes:
+                <em>"If 5th period prep begins, then I pack my departure bag."</em> Triples adherence even during
+                demanding testing weeks.
               </p>
-              <span class="inline-block text-[10px] font-bold text-[#55868C] font-mono">Gollwitzer & Sheeran (2006)</span>
+              <span class="inline-block text-[10px] font-bold text-[#55868C] font-mono">Gollwitzer & Sheeran
+                (2006)</span>
             </div>
 
             <!-- Research Pillar 3 -->
-            <div class="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-2.5 hover:shadow-md transition-shadow">
+            <div
+              class="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-2.5 hover:shadow-md transition-shadow">
               <div class="w-9 h-9 rounded-xl bg-[#F7F2F4] text-[#7F636E] flex items-center justify-center font-bold">
                 <i data-lucide="shield-check" class="w-4 h-4"></i>
               </div>
               <h4 class="text-sm font-bold text-[#0A1128]">3. Allostatic Load Reduction</h4>
               <p class="text-xs text-[#627282] leading-relaxed">
-                Unbounded teaching schedules trap the autonomic nervous system in chronic sympathetic overdrive. Concrete recovery windows lower allostatic cortisol load, halving exhaustion metrics in educator resilience studies.
+                Unbounded teaching schedules trap the autonomic nervous system in chronic sympathetic overdrive.
+                Concrete recovery windows lower allostatic cortisol load, halving exhaustion metrics in educator
+                resilience studies.
               </p>
-              <span class="inline-block text-[10px] font-bold text-[#7F636E] font-mono">Dr. Angela Adair (Resilience Framework)</span>
+              <span class="inline-block text-[10px] font-bold text-[#7F636E] font-mono">Dr. Angela Adair (Resilience
+                Framework)</span>
             </div>
 
             <!-- Research Pillar 4 -->
-            <div class="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-2.5 hover:shadow-md transition-shadow">
+            <div
+              class="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-2.5 hover:shadow-md transition-shadow">
               <div class="w-9 h-9 rounded-xl bg-[#EDF2F8] text-[#001F54] flex items-center justify-center font-bold">
                 <i data-lucide="trending-up" class="w-4 h-4"></i>
               </div>
               <h4 class="text-sm font-bold text-[#0A1128]">4. The Progress Principle</h4>
               <p class="text-xs text-[#627282] leading-relaxed">
-                Harvard research shows that perceived incremental progress (+25% milestone checkoffs) is the single most powerful driver of teacher agency, transforming chronic burnout despair into active professional empowerment.
+                Harvard research shows that perceived incremental progress (+25% milestone checkoffs) is the single most
+                powerful driver of teacher agency, transforming chronic burnout despair into active professional
+                empowerment.
               </p>
               <span class="inline-block text-[10px] font-bold text-[#001F54] font-mono">Amabile & Kramer (2011)</span>
             </div>
@@ -2028,7 +2186,8 @@
               <p class="text-base text-slate-700 leading-relaxed">
                 I have my <strong>Ph.D. in Educational Leadership from Auburn University</strong> as well as
                 <strong>program evaluation certification</strong>. I am currently focusing my research on
-                <strong>mentoring, mindfulness/wellbeing, and resilience</strong>. I am an expert in educational leadership, principal preparation, and educator wellbeing.
+                <strong>mentoring, mindfulness/wellbeing, and resilience</strong>. I am an expert in educational
+                leadership, principal preparation, and educator wellbeing.
               </p>
 
               <p class="text-sm text-brand-muted leading-relaxed">
@@ -2168,11 +2327,14 @@
       <div id="adminPanelContent" class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F7F2F4] text-[#7F636E] border border-[#7F636E]/30">
+            <span
+              class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F7F2F4] text-[#7F636E] border border-[#7F636E]/30">
               <i data-lucide="shield" class="w-3.5 h-3.5"></i> School Administrator Controls
             </span>
-            <h1 class="text-2xl sm:text-3xl font-extrabold text-[#0A1128] mt-1" id="adminSchoolNameDisplay">Campus Admin</h1>
-            <p class="text-xs text-[#627282]">Manage join codes, Department Head lockdown permissions, campus locations, and alert logs.</p>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-[#0A1128] mt-1" id="adminSchoolNameDisplay">Campus Admin
+            </h1>
+            <p class="text-xs text-[#627282]">Manage join codes, Department Head lockdown permissions, campus locations,
+              and alert logs.</p>
           </div>
           <div class="p-3 rounded-2xl bg-[#EFF5F6] border border-[#55868C]/30 space-y-2 max-w-full">
             <div class="flex items-center justify-between gap-3">
@@ -2181,14 +2343,19 @@
                 <p id="adminJoinCodeDisplay" class="text-lg font-mono font-extrabold text-[#001F54]">----</p>
               </div>
               <div class="flex flex-col gap-1">
-                <button type="button" onclick="copySchoolJoinCode()" class="px-2.5 py-1 rounded-lg bg-[#001F54] text-white text-[11px] font-bold">Copy</button>
-                <button type="button" onclick="regenerateSchoolJoinCode()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 text-[11px] font-bold">Random Code</button>
+                <button type="button" onclick="copySchoolJoinCode()"
+                  class="px-2.5 py-1 rounded-lg bg-[#001F54] text-white text-[11px] font-bold">Copy</button>
+                <button type="button" onclick="regenerateSchoolJoinCode()"
+                  class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 text-[11px] font-bold">Random
+                  Code</button>
               </div>
             </div>
             <div class="flex items-center gap-1.5 pt-1 border-t border-[#55868C]/20">
               <input type="text" id="adminCustomJoinCodeInput" placeholder="Custom code (6-20 chars)" maxlength="20"
                 class="flex-1 min-w-[120px] px-2 py-1 text-[11px] font-mono uppercase rounded-lg border border-slate-300 bg-white">
-              <button type="button" onclick="regenerateSchoolJoinCode(true)" class="px-2 py-1 rounded-lg bg-[#55868C] text-white text-[11px] font-bold whitespace-nowrap">Set Code</button>
+              <button type="button" onclick="regenerateSchoolJoinCode(true)"
+                class="px-2 py-1 rounded-lg bg-[#55868C] text-white text-[11px] font-bold whitespace-nowrap">Set
+                Code</button>
             </div>
           </div>
         </div>
@@ -2199,7 +2366,8 @@
             <i data-lucide="shield-alert" class="w-4 h-4 text-amber-600"></i>
             Pending Department Head Lockdown Requests
           </h2>
-          <p class="text-xs text-[#627282]">Staff who checked &ldquo;Department Head&rdquo; during registration wait here until approved. Only approved Department Heads and Admins can initiate a lockdown.</p>
+          <p class="text-xs text-[#627282]">Staff who checked &ldquo;Department Head&rdquo; during registration wait
+            here until approved. Only approved Department Heads and Admins can initiate a lockdown.</p>
           <div id="adminPendingList" class="space-y-2"></div>
         </div>
 
@@ -2218,16 +2386,19 @@
             <i data-lucide="map-pin" class="w-4 h-4 text-[#001F54]"></i>
             Campus Locations &amp; Classroom Numbers
           </h2>
-          <p class="text-xs text-[#627282]">Locations added by staff appear here automatically. Remove typos or duplicates below.</p>
+          <p class="text-xs text-[#627282]">Locations added by staff appear here automatically. Remove typos or
+            duplicates below.</p>
           <div class="flex flex-wrap gap-2">
-            <input type="text" id="adminNewRoomInput" placeholder="Add room or zone (e.g. Room 104)" class="flex-1 min-w-[180px] px-3 py-2 text-sm rounded-xl border border-slate-300">
+            <input type="text" id="adminNewRoomInput" placeholder="Add room or zone (e.g. Room 104)"
+              class="flex-1 min-w-[180px] px-3 py-2 text-sm rounded-xl border border-slate-300">
             <select id="adminNewRoomCategory" class="px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white">
               <option value="Classroom">Classroom</option>
               <option value="Office">Office</option>
               <option value="Common Area">Common Area</option>
               <option value="Exterior / Transit">Exterior / Transit</option>
             </select>
-            <button type="button" onclick="adminAddLocation()" class="px-4 py-2 rounded-xl bg-[#001F54] text-white text-xs font-bold">Add</button>
+            <button type="button" onclick="adminAddLocation()"
+              class="px-4 py-2 rounded-xl bg-[#001F54] text-white text-xs font-bold">Add</button>
           </div>
           <div id="adminRoomsList" class="flex flex-wrap gap-2 pt-2"></div>
         </div>
@@ -2241,9 +2412,13 @@
             </h2>
             <p class="text-xs text-[#627282]">Switch schedules for assemblies or early-release days.</p>
             <div class="flex flex-wrap gap-2">
-              <button type="button" id="bell-preset-regular" onclick="setBellSchedulePreset('regular')" class="px-3 py-1.5 rounded-xl bg-[#001F54] text-white text-xs font-bold">Regular Day</button>
-              <button type="button" id="bell-preset-assembly" onclick="setBellSchedulePreset('assembly')" class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-semibold">Assembly</button>
-              <button type="button" id="bell-preset-early" onclick="setBellSchedulePreset('early')" class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-semibold">Early Release</button>
+              <button type="button" id="bell-preset-regular" onclick="setBellSchedulePreset('regular')"
+                class="px-3 py-1.5 rounded-xl bg-[#001F54] text-white text-xs font-bold">Regular Day</button>
+              <button type="button" id="bell-preset-assembly" onclick="setBellSchedulePreset('assembly')"
+                class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-semibold">Assembly</button>
+              <button type="button" id="bell-preset-early" onclick="setBellSchedulePreset('early')"
+                class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-semibold">Early
+                Release</button>
             </div>
           </div>
 
@@ -2252,8 +2427,10 @@
               <i data-lucide="qr-code" class="w-4 h-4 text-[#001F54]"></i>
               Faculty Lounge Onboarding Poster
             </h2>
-            <p class="text-xs text-[#627282]">Sleek 1-page printable flyer with your Join Code &amp; QR code (no clutter).</p>
-            <button type="button" onclick="openOnboardingPoster()" class="px-4 py-2 rounded-xl bg-[#001F54] text-white text-xs font-bold">Preview &amp; Print Poster</button>
+            <p class="text-xs text-[#627282]">Sleek 1-page printable flyer with your Join Code &amp; QR code (no
+              clutter).</p>
+            <button type="button" onclick="openOnboardingPoster()"
+              class="px-4 py-2 rounded-xl bg-[#001F54] text-white text-xs font-bold">Preview &amp; Print Poster</button>
           </div>
         </div>
 
@@ -2265,17 +2442,29 @@
                 <i data-lucide="file-text" class="w-4 h-4 text-[#55868C]"></i>
                 Anonymized Campus Impact Report &amp; PERMA Summary
               </h2>
-              <p class="text-xs text-[#627282]">Export strictly aggregate stats &amp; anonymized PERMA summaries as Google Docs, Word (.doc), or PDF (individual journals, SMART goals, and identifiable survey answers stay private).</p>
+              <p class="text-xs text-[#627282]">Export strictly aggregate stats &amp; anonymized PERMA summaries as
+                Google Docs, Word (.doc), or PDF (individual journals, SMART goals, and identifiable survey answers stay
+                private).</p>
             </div>
             <div class="flex gap-2 flex-wrap">
-              <button type="button" onclick="openImpactReportGoogleDocs()" class="px-3 py-2 rounded-xl bg-[#001F54] text-white text-xs font-bold whitespace-nowrap">Google Docs</button>
-              <button type="button" id="downloadImpactWordBtn" onclick="downloadImpactReportWordDoc()" class="px-3 py-2 rounded-xl bg-[#EFF5F6] text-[#001F54] border border-[#55868C]/35 text-xs font-bold whitespace-nowrap">Word (.doc)</button>
-              <button type="button" onclick="printImpactReport()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-bold whitespace-nowrap">Print / PDF</button>
-              <button type="button" id="downloadPermaCsvBtn" onclick="downloadDeidentifiedPermaCsv()" class="px-3 py-2 rounded-xl border border-[#7F636E]/35 bg-[#F7F2F4] text-[#7F636E] text-xs font-bold whitespace-nowrap" title="Available once 5+ staff complete a survey">Research CSV (n&ge;5)</button>
+              <button type="button" onclick="openImpactReportGoogleDocs()"
+                class="px-3 py-2 rounded-xl bg-[#001F54] text-white text-xs font-bold whitespace-nowrap">Google
+                Docs</button>
+              <button type="button" id="downloadImpactWordBtn" onclick="downloadImpactReportWordDoc()"
+                class="px-3 py-2 rounded-xl bg-[#EFF5F6] text-[#001F54] border border-[#55868C]/35 text-xs font-bold whitespace-nowrap">Word
+                (.doc)</button>
+              <button type="button" onclick="printImpactReport()"
+                class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-bold whitespace-nowrap">Print
+                / PDF</button>
+              <button type="button" id="downloadPermaCsvBtn" onclick="downloadDeidentifiedPermaCsv()"
+                class="px-3 py-2 rounded-xl border border-[#7F636E]/35 bg-[#F7F2F4] text-[#7F636E] text-xs font-bold whitespace-nowrap"
+                title="Available once 5+ staff complete a survey">Research CSV (n&ge;5)</button>
             </div>
           </div>
           <div id="adminPermaAggregate"></div>
-          <p class="text-[10px] text-[#627282] pt-1 border-t border-slate-100"><strong>Ethics note:</strong> Before publishing or conducting formal pre/post research with staff survey data, ensure district approval / IRB review and informed consent.</p>
+          <p class="text-[10px] text-[#627282] pt-1 border-t border-slate-100"><strong>Ethics note:</strong> Before
+            publishing or conducting formal pre/post research with staff survey data, ensure district approval / IRB
+            review and informed consent.</p>
         </div>
 
         <!-- Staff Support & District EAP Settings -->
@@ -2284,14 +2473,20 @@
             <i data-lucide="heart" class="w-4 h-4 text-[#7F636E]"></i>
             District EAP &amp; Crisis Support Info
           </h2>
-          <p class="text-xs text-[#627282]">Shown in the Wellbeing tab and After-Incident Recovery Card alongside 988 and Crisis Text Line.</p>
+          <p class="text-xs text-[#627282]">Shown in the Wellbeing tab and After-Incident Recovery Card alongside 988
+            and Crisis Text Line.</p>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <input type="text" id="adminEapName" placeholder="Program Name (e.g. District EAP)" class="px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white">
-            <input type="text" id="adminEapPhone" placeholder="Phone Number" class="px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white">
-            <input type="text" id="adminEapUrl" placeholder="Portal Link (https://...)" class="px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white">
-            <input type="text" id="adminCounselorContact" placeholder="On-campus staff contact (optional)" class="px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white">
+            <input type="text" id="adminEapName" placeholder="Program Name (e.g. District EAP)"
+              class="px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white">
+            <input type="text" id="adminEapPhone" placeholder="Phone Number"
+              class="px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white">
+            <input type="text" id="adminEapUrl" placeholder="Portal Link (https://...)"
+              class="px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white">
+            <input type="text" id="adminCounselorContact" placeholder="On-campus staff contact (optional)"
+              class="px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white">
           </div>
-          <button type="button" onclick="saveEapConfig()" class="px-4 py-2 rounded-xl bg-[#55868C] text-white text-xs font-bold">Save Support Info</button>
+          <button type="button" onclick="saveEapConfig()"
+            class="px-4 py-2 rounded-xl bg-[#55868C] text-white text-xs font-bold">Save Support Info</button>
         </div>
 
         <!-- Audit Log -->
@@ -2376,7 +2571,7 @@
     </button>
   </nav>
 
-  
+
   <!-- ========================================================================= -->
   <!-- GOOGLE DOCS & GOOGLE DRIVE EXPORT MODAL                                   -->
   <!-- ========================================================================= -->
@@ -2386,7 +2581,8 @@
       class="bg-[#FEFCFB] rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-[#55868C]/30 space-y-5 animate-in fade-in zoom-in-95 duration-150">
       <div class="flex items-start justify-between">
         <div class="flex items-center gap-3">
-          <div class="w-12 h-12 rounded-2xl bg-[#EFF5F6] text-[#001F54] flex items-center justify-center border border-[#55868C]/20 flex-shrink-0">
+          <div
+            class="w-12 h-12 rounded-2xl bg-[#EFF5F6] text-[#001F54] flex items-center justify-center border border-[#55868C]/20 flex-shrink-0">
             <i data-lucide="file-text" class="w-6 h-6 text-[#001F54]"></i>
           </div>
           <div>
@@ -2400,13 +2596,15 @@
       </div>
 
       <!-- Success copy alert banner -->
-      <div class="p-3.5 rounded-2xl bg-[#EFF5F6] border border-[#55868C]/30 flex items-center gap-3 text-xs text-[#001F54]">
+      <div
+        class="p-3.5 rounded-2xl bg-[#EFF5F6] border border-[#55868C]/30 flex items-center gap-3 text-xs text-[#001F54]">
         <div class="w-7 h-7 rounded-lg bg-[#55868C] text-white flex items-center justify-center flex-shrink-0">
           <i data-lucide="check" class="w-4 h-4"></i>
         </div>
         <div>
           <p class="font-bold">Rich-Text Table Plan Copied to Clipboard!</p>
-          <p class="text-[#627282] text-[11px] mt-0.5">Styled with full table borders, colors, and research metadata.</p>
+          <p class="text-[#627282] text-[11px] mt-0.5">Styled with full table borders, colors, and research metadata.
+          </p>
         </div>
       </div>
 
@@ -2428,9 +2626,14 @@
         </div>
 
         <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-2">
-          <span class="text-xs font-bold text-[#001F54] uppercase tracking-wider">Step 2: Paste Your Formatted Plan</span>
+          <span class="text-xs font-bold text-[#001F54] uppercase tracking-wider">Step 2: Paste Your Formatted
+            Plan</span>
           <p class="text-xs text-[#627282]">
-            In your new Google Doc, simply press <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-300 font-mono text-[11px] text-slate-800">Ctrl + V</kbd> (or <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-300 font-mono text-[11px] text-slate-800">Cmd + V</kbd> on Mac). Your plan will instantly render as a formatted, publication-ready table!
+            In your new Google Doc, simply press <kbd
+              class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-300 font-mono text-[11px] text-slate-800">Ctrl
+              + V</kbd> (or <kbd
+              class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-300 font-mono text-[11px] text-slate-800">Cmd
+              + V</kbd> on Mac). Your plan will instantly render as a formatted, publication-ready table!
           </p>
         </div>
       </div>
@@ -2451,7 +2654,7 @@
   <!-- MODALS & DIALOGS                                                          -->
   <!-- ========================================================================= -->
 
-  
+
   <!-- ========================================================================= -->
   <!-- OPTION E: INSTALL PWA / ADD TO HOME SCREEN MODAL                          -->
   <!-- ========================================================================= -->
@@ -2461,7 +2664,8 @@
       class="bg-[#FEFCFB] rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-[#55868C]/30 space-y-5 animate-in fade-in zoom-in-95 duration-150">
       <div class="flex items-start justify-between">
         <div class="flex items-center gap-3">
-          <img src="icon-192.png" alt="FacultyWell Icon" class="w-12 h-12 rounded-2xl shadow-md border border-[#55868C]/20 flex-shrink-0">
+          <img src="icon-192.png" alt="FacultyWell Icon"
+            class="w-12 h-12 rounded-2xl shadow-md border border-[#55868C]/20 flex-shrink-0">
           <div>
             <h3 class="text-lg font-bold text-[#0A1128]">Install FacultyWell App</h3>
             <p class="text-xs text-[#55868C] font-semibold">1-Tap Classroom Access • Offline Ready</p>
@@ -2473,7 +2677,8 @@
       </div>
 
       <p class="text-xs text-[#627282] leading-relaxed">
-        Add FacultyWell directly to your iPhone or Android home screen for instant 1-tap peer coverage and mindful resets without opening Safari or typing URLs.
+        Add FacultyWell directly to your iPhone or Android home screen for instant 1-tap peer coverage and mindful
+        resets without opening Safari or typing URLs.
       </p>
 
       <!-- Step-by-step instructions for iPhone and Android -->
@@ -2483,7 +2688,8 @@
             <i data-lucide="apple" class="w-4 h-4 text-[#001F54]"></i> On iPhone (Safari):
           </h4>
           <ol class="text-xs text-[#0A1128] space-y-1 pl-5 list-decimal font-medium">
-            <li>Tap the <strong>Share</strong> button at the bottom of Safari (<i data-lucide="share" class="w-3.5 h-3.5 inline text-[#001F54]"></i>).</li>
+            <li>Tap the <strong>Share</strong> button at the bottom of Safari (<i data-lucide="share"
+                class="w-3.5 h-3.5 inline text-[#001F54]"></i>).</li>
             <li>Scroll down and tap <strong>"Add to Home Screen"</strong>.</li>
             <li>Tap <strong>"Add"</strong> in the top right corner.</li>
           </ol>
@@ -2568,12 +2774,14 @@
 
       <!-- LOCKDOWN SECTION (Admins & Approved Department Heads ONLY) -->
       <div class="pt-4 border-t border-slate-200 space-y-2.5">
-        <div id="lockdownAuthorizedSection" class="hidden space-y-2.5 p-3.5 rounded-2xl bg-rose-50 border border-rose-300">
+        <div id="lockdownAuthorizedSection"
+          class="hidden space-y-2.5 p-3.5 rounded-2xl bg-rose-50 border border-rose-300">
           <p class="text-xs font-black text-rose-900 flex items-center gap-1.5">
             <i data-lucide="lock" class="w-3.5 h-3.5"></i> Authorized Campus Lockdown Alert
           </p>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <select id="lockdownTypeSelect" class="px-2.5 py-2 text-xs font-bold rounded-xl border border-rose-300 bg-white text-rose-900">
+            <select id="lockdownTypeSelect"
+              class="px-2.5 py-2 text-xs font-bold rounded-xl border border-rose-300 bg-white text-rose-900">
               <option value="Active">Active Lockdown</option>
               <option value="Drill">Lockdown Drill</option>
             </select>
@@ -2585,12 +2793,15 @@
             INITIATE LOCKDOWN ALERT
           </button>
         </div>
-        <p id="lockdownRestrictedNotice" class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 flex items-center gap-2">
+        <p id="lockdownRestrictedNotice"
+          class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 flex items-center gap-2">
           <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 flex-shrink-0"></i>
-          <span>Campus-wide <strong>Lockdown</strong> alerts are restricted to Administrators and approved Department Heads.</span>
+          <span>Campus-wide <strong>Lockdown</strong> alerts are restricted to Administrators and approved Department
+            Heads.</span>
         </p>
         <p class="text-[10px] text-slate-400 leading-snug">
-          Supplemental coordination tool only. Always follow your school&rsquo;s official PA/intercom, call 911 in an emergency, and follow district safety procedures.
+          Supplemental coordination tool only. Always follow your school&rsquo;s official PA/intercom, call 911 in an
+          emergency, and follow district safety procedures.
         </p>
       </div>
     </div>
@@ -3528,7 +3739,7 @@
 
       if (tech === 'box') {
         applyActiveTechBtn('breath-box-btn');
-        document.getElementById('breathTitle').textContent = 'Guided Box Breathing (Samavritti)';
+        document.getElementById('breathTitle').textContent = 'Guided Box Breathing';
         document.getElementById('breathDescription').textContent = 'Used by educators and emergency responders to immediately halt sympathetic overdrive. 4 seconds inhale, 4s hold, 4s exhale, 4s hold.';
         breathConfig = {
           name: 'box',
@@ -3740,7 +3951,7 @@
     }
 
     // =========================================================================
-    
+
     // =========================================================================
     // BRAIN DUMP & GUIDED REFLECTION JOURNAL ENGINE
     // =========================================================================
@@ -3897,7 +4108,7 @@
       }
 
       const lower = text.toLowerCase();
-      
+
       // Intelligent topic detection
       const isDeparture = /leave|leaving|staying|stay|late|4:|5:|6:|after school|hours|home|contract|bell|bus|door/.test(lower);
       const isGrading = /grade|grading|papers|essays|rubric|feedback|weekend|sunday|notebooks|tests|assignments|quiz/.test(lower);
@@ -4125,7 +4336,7 @@
 `;
       });
 
-      
+
       if (state.journalEntries && state.journalEntries.length > 0) {
         html += `
   <h2 style="color: #001F54; font-size: 14pt; margin-top: 18pt; border-bottom: 1pt solid #55868C; padding-bottom: 3pt;">Educator Reflection & Brain Dump Journal</h2>
@@ -4141,7 +4352,7 @@
         });
       }
 
-  html += `
+      html += `
   <div class="framework-box">
     <p><strong>Collaborative Mentoring Note:</strong></p>
     <p>Share these milestones during departmental planning blocks or mentor-mentee conferences. Dr. Adair’s leadership research underscores that explicit institutional affirmation of teacher boundaries directly fosters faculty retention and teacher agency.</p>
@@ -4381,7 +4592,7 @@
     // =========================================================================
     // EMERGENCY QUICK MODAL
     // =========================================================================
-    
+
     function openInstallAppModal() {
       document.getElementById('installAppModal').classList.remove('hidden');
     }
@@ -4471,7 +4682,7 @@
     }
 
     // GLOBAL INITIALIZATION ON LOAD
-    
+
     // =========================================================================
     // SCHOOL EMAIL AUTHENTICATION & LOGIN MANAGEMENT
     // =========================================================================
@@ -4726,8 +4937,10 @@
   <!-- ========================================================================= -->
   <!-- MODAL: SCHOOL REGISTRATION / JOIN (Multi-School, Position, Dynamic Room)  -->
   <!-- ========================================================================= -->
-  <div id="schoolLoginModal" class="hidden fixed inset-0 z-50 bg-brand-ink/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-    <div class="glass-card bg-white rounded-3xl max-w-md w-full p-5 sm:p-7 shadow-2xl border border-slate-200 space-y-4 my-auto max-h-[92vh] overflow-y-auto">
+  <div id="schoolLoginModal"
+    class="hidden fixed inset-0 z-50 bg-brand-ink/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div
+      class="glass-card bg-white rounded-3xl max-w-md w-full p-5 sm:p-7 shadow-2xl border border-slate-200 space-y-4 my-auto max-h-[92vh] overflow-y-auto">
       <div class="flex items-start justify-between pb-2.5 border-b border-slate-100">
         <div class="flex items-center gap-3">
           <div class="w-9 h-9 rounded-2xl bg-[#EFF5F6] text-[#001F54] flex items-center justify-center">
@@ -4744,8 +4957,11 @@
       </div>
 
       <div class="flex gap-1 bg-slate-100 p-1 rounded-xl">
-        <button type="button" id="tabJoinSchoolBtn" onclick="switchLoginTab('join')" class="flex-1 py-2 text-xs font-bold rounded-lg bg-white text-[#001F54] shadow-sm">Join My School</button>
-        <button type="button" id="tabCreateSchoolBtn" onclick="switchLoginTab('create')" class="flex-1 py-2 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-800">Register New School</button>
+        <button type="button" id="tabJoinSchoolBtn" onclick="switchLoginTab('join')"
+          class="flex-1 py-2 text-xs font-bold rounded-lg bg-white text-[#001F54] shadow-sm">Join My School</button>
+        <button type="button" id="tabCreateSchoolBtn" onclick="switchLoginTab('create')"
+          class="flex-1 py-2 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-800">Register New
+          School</button>
       </div>
 
       <!-- Live Firebase Google Sign-In & Password (visible only when Firebase connected) -->
@@ -4767,56 +4983,70 @@
         <div id="loginJoinSection" class="space-y-2.5">
           <div class="space-y-1.5">
             <div class="flex items-center justify-between gap-2">
-              <label for="activeSchoolsSearch" class="text-xs font-bold text-slate-700">Active Schools on FacultyWell</label>
-              <button type="button" onclick="switchLoginTab('create')" class="text-[10px] font-bold text-[#55868C] hover:underline">Not listed? Register School</button>
+              <label for="activeSchoolsSearch" class="text-xs font-bold text-slate-700">Active Schools on
+                FacultyWell</label>
+              <button type="button" onclick="switchLoginTab('create')"
+                class="text-[10px] font-bold text-[#55868C] hover:underline">Not listed? Register School</button>
             </div>
-            <input type="text" id="activeSchoolsSearch" oninput="renderActiveSchoolsDirectory()" placeholder="Search active schools..."
+            <input type="text" id="activeSchoolsSearch" oninput="renderActiveSchoolsDirectory()"
+              placeholder="Search active schools..."
               class="w-full px-3 py-1.5 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#001F54]">
-            <div id="activeSchoolsList" class="max-h-28 overflow-y-auto border border-slate-200 rounded-xl bg-slate-50/70 divide-y divide-slate-100"></div>
+            <div id="activeSchoolsList"
+              class="max-h-28 overflow-y-auto border border-slate-200 rounded-xl bg-slate-50/70 divide-y divide-slate-100">
+            </div>
             <input type="hidden" id="loginSelectedSchoolId" value="">
           </div>
           <div>
-            <label for="loginSchoolCode" class="block text-xs font-bold text-slate-700 mb-1">School Join Code <span class="text-rose-500">*</span></label>
+            <label for="loginSchoolCode" class="block text-xs font-bold text-slate-700 mb-1">School Join Code <span
+                class="text-rose-500">*</span></label>
             <input type="text" id="loginSchoolCode" placeholder="e.g. K7M4-P9R2"
               class="w-full px-3 py-2 text-sm font-mono uppercase rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#001F54] bg-white">
-            <p class="text-[10px] text-slate-400 mt-1" id="selectedSchoolHint">Keeps schools isolated regardless of email domain (works for staff with personal emails too).</p>
+            <p class="text-[10px] text-slate-400 mt-1" id="selectedSchoolHint">Keeps schools isolated regardless of
+              email domain (works for staff with personal emails too).</p>
           </div>
         </div>
 
         <!-- Create new school -->
         <div id="loginCreateSchoolSection" class="hidden space-y-2.5">
           <div>
-            <label for="loginNewSchoolName" class="block text-xs font-bold text-slate-700 mb-1">New School Name <span class="text-rose-500">*</span></label>
+            <label for="loginNewSchoolName" class="block text-xs font-bold text-slate-700 mb-1">New School Name <span
+                class="text-rose-500">*</span></label>
             <input type="text" id="loginNewSchoolName" placeholder="e.g. Oakridge Elementary"
               class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#001F54] bg-white">
           </div>
           <div>
-            <label for="loginNewSchoolDistrict" class="block text-xs font-bold text-slate-700 mb-1">District (Optional)</label>
+            <label for="loginNewSchoolDistrict" class="block text-xs font-bold text-slate-700 mb-1">District
+              (Optional)</label>
             <input type="text" id="loginNewSchoolDistrict" placeholder="e.g. Metro County Schools"
               class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#001F54] bg-white">
           </div>
           <div>
-            <label for="loginCustomJoinCode" class="block text-xs font-bold text-slate-700 mb-1">Join Code (Optional — leave blank to auto-generate)</label>
+            <label for="loginCustomJoinCode" class="block text-xs font-bold text-slate-700 mb-1">Join Code (Optional —
+              leave blank to auto-generate)</label>
             <input type="text" id="loginCustomJoinCode" maxlength="20" placeholder="Leave blank for unique random code"
               class="w-full px-3 py-2 text-xs font-mono uppercase rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#001F54] bg-white">
-            <p class="text-[10px] text-slate-400 mt-1">Admins can rotate to a new random or custom code anytime in the Admin Panel.</p>
+            <p class="text-[10px] text-slate-400 mt-1">Admins can rotate to a new random or custom code anytime in the
+              Admin Panel.</p>
           </div>
         </div>
 
         <div id="firebasePasswordWrap" class="hidden">
-          <label for="loginPassword" class="block text-xs font-bold text-slate-700 mb-1">Password (if not using Google Sign-In)</label>
+          <label for="loginPassword" class="block text-xs font-bold text-slate-700 mb-1">Password (if not using Google
+            Sign-In)</label>
           <input type="password" id="loginPassword" placeholder="Minimum 6 characters"
             class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#001F54] bg-white">
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label for="loginEmail" class="block text-xs font-bold text-slate-700 mb-1">Email Address <span class="text-rose-500">*</span></label>
+            <label for="loginEmail" class="block text-xs font-bold text-slate-700 mb-1">Email Address <span
+                class="text-rose-500">*</span></label>
             <input type="email" id="loginEmail" required placeholder="you@school.edu"
               class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#001F54] bg-white">
           </div>
           <div>
-            <label for="loginName" class="block text-xs font-bold text-slate-700 mb-1">Full Name <span class="text-rose-500">*</span></label>
+            <label for="loginName" class="block text-xs font-bold text-slate-700 mb-1">Full Name <span
+                class="text-rose-500">*</span></label>
             <input type="text" id="loginName" required placeholder="Your name"
               class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#001F54] bg-white">
           </div>
@@ -4824,35 +5054,44 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label for="loginPositionSelect" class="block text-xs font-bold text-slate-700 mb-1">Position <span class="text-rose-500">*</span></label>
-            <select id="loginPositionSelect" onchange="toggleOtherPositionField('loginPositionSelect', 'loginPositionOtherWrap')"
+            <label for="loginPositionSelect" class="block text-xs font-bold text-slate-700 mb-1">Position <span
+                class="text-rose-500">*</span></label>
+            <select id="loginPositionSelect"
+              onchange="toggleOtherPositionField('loginPositionSelect', 'loginPositionOtherWrap')"
               class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#001F54]"></select>
           </div>
           <div>
-            <label for="loginDepartment" class="block text-xs font-bold text-slate-700 mb-1">Dept / Route (Optional)</label>
+            <label for="loginDepartment" class="block text-xs font-bold text-slate-700 mb-1">Dept / Route
+              (Optional)</label>
             <input type="text" id="loginDepartment" placeholder="e.g. Science, Bus 12"
               class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#001F54]">
           </div>
         </div>
 
         <div id="loginPositionOtherWrap" class="hidden">
-          <label for="loginPositionOther" class="block text-xs font-bold text-slate-700 mb-1">Specify Your Position</label>
+          <label for="loginPositionOther" class="block text-xs font-bold text-slate-700 mb-1">Specify Your
+            Position</label>
           <input type="text" id="loginPositionOther" placeholder="e.g. Behavior Specialist"
             class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white">
         </div>
 
         <div>
-          <label for="loginRoomInput" class="block text-xs font-bold text-slate-700 mb-1">Classroom # or Campus Location (Optional)</label>
+          <label for="loginRoomInput" class="block text-xs font-bold text-slate-700 mb-1">Classroom # or Campus Location
+            (Optional)</label>
           <input type="text" id="loginRoomInput" placeholder="Select or type to add a location" autocomplete="off"
             class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#001F54]">
-          <p class="text-[10px] text-slate-400 mt-1">New rooms you type are automatically added to your school&rsquo;s list.</p>
+          <p class="text-[10px] text-slate-400 mt-1">New rooms you type are automatically added to your school&rsquo;s
+            list.</p>
         </div>
 
-        <label id="loginDeptHeadWrap" class="flex items-start gap-2.5 p-3 rounded-xl bg-[#F7F2F4]/60 border border-[#7F636E]/30 cursor-pointer">
-          <input type="checkbox" id="loginRequestDeptHead" class="w-4 h-4 mt-0.5 rounded text-[#7F636E] focus:ring-[#7F636E]">
+        <label id="loginDeptHeadWrap"
+          class="flex items-start gap-2.5 p-3 rounded-xl bg-[#F7F2F4]/60 border border-[#7F636E]/30 cursor-pointer">
+          <input type="checkbox" id="loginRequestDeptHead"
+            class="w-4 h-4 mt-0.5 rounded text-[#7F636E] focus:ring-[#7F636E]">
           <div>
             <p class="text-xs font-bold text-[#0A1128]">I am registering as a Department Head</p>
-            <p class="text-[10px] text-[#627282] leading-snug">Requests Lockdown Alert authorization. For campus safety, a School Admin approves Department Head privileges before Lockdown unlocks.</p>
+            <p class="text-[10px] text-[#627282] leading-snug">Requests Lockdown Alert authorization. For campus safety,
+              a School Admin approves Department Head privileges before Lockdown unlocks.</p>
           </div>
         </label>
 
@@ -4868,13 +5107,17 @@
   <!-- ========================================================================= -->
   <!-- MODAL: EDIT MY PROFILE (Position, Classroom #, Dept Head Request)         -->
   <!-- ========================================================================= -->
-  <div id="profileModal" class="hidden fixed inset-0 z-50 bg-brand-ink/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-    <div class="glass-card bg-white rounded-3xl max-w-md w-full p-5 sm:p-7 shadow-2xl border border-slate-200 space-y-4 my-auto">
+  <div id="profileModal"
+    class="hidden fixed inset-0 z-50 bg-brand-ink/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div
+      class="glass-card bg-white rounded-3xl max-w-md w-full p-5 sm:p-7 shadow-2xl border border-slate-200 space-y-4 my-auto">
       <div class="flex items-start justify-between pb-2.5 border-b border-slate-100">
         <div>
           <h3 class="text-base font-bold text-[#0A1128]">My Profile &amp; Location</h3>
           <p class="text-[11px] text-[#627282]" id="profileEmailDisplay">email</p>
-          <span id="profileRoleBadge" class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#EFF5F6] text-[#001F54]">Staff Member</span>
+          <span id="profileRoleBadge"
+            class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#EFF5F6] text-[#001F54]">Staff
+            Member</span>
         </div>
         <button onclick="closeProfileModal()" class="text-slate-400 hover:text-slate-600 p-1">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -4884,29 +5127,36 @@
       <form onsubmit="saveProfileChanges(event)" class="space-y-3">
         <div>
           <label for="profileNameInput" class="block text-xs font-bold text-slate-700 mb-1">Display Name</label>
-          <input type="text" id="profileNameInput" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white">
+          <input type="text" id="profileNameInput" required
+            class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white">
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label for="profilePositionSelect" class="block text-xs font-bold text-slate-700 mb-1">Position</label>
-            <select id="profilePositionSelect" onchange="toggleOtherPositionField('profilePositionSelect', 'profilePositionOtherWrap')"
+            <select id="profilePositionSelect"
+              onchange="toggleOtherPositionField('profilePositionSelect', 'profilePositionOtherWrap')"
               class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white"></select>
           </div>
           <div>
-            <label for="profileDepartmentInput" class="block text-xs font-bold text-slate-700 mb-1">Department / Team</label>
-            <input type="text" id="profileDepartmentInput" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white">
+            <label for="profileDepartmentInput" class="block text-xs font-bold text-slate-700 mb-1">Department /
+              Team</label>
+            <input type="text" id="profileDepartmentInput"
+              class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white">
           </div>
         </div>
         <div id="profilePositionOtherWrap" class="hidden">
           <label for="profilePositionOther" class="block text-xs font-bold text-slate-700 mb-1">Specify Position</label>
-          <input type="text" id="profilePositionOther" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white">
+          <input type="text" id="profilePositionOther"
+            class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white">
         </div>
         <div>
-          <label for="profileRoomInput" class="block text-xs font-bold text-slate-700 mb-1">Classroom # / Primary Location</label>
+          <label for="profileRoomInput" class="block text-xs font-bold text-slate-700 mb-1">Classroom # / Primary
+            Location</label>
           <input type="text" id="profileRoomInput" autocomplete="off" placeholder="Select or type to add"
             class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white">
         </div>
-        <label id="profileRequestDeptHeadWrap" class="hidden flex items-start gap-2.5 p-3 rounded-xl bg-[#F7F2F4]/60 border border-[#7F636E]/30 cursor-pointer">
+        <label id="profileRequestDeptHeadWrap"
+          class="hidden flex items-start gap-2.5 p-3 rounded-xl bg-[#F7F2F4]/60 border border-[#7F636E]/30 cursor-pointer">
           <input type="checkbox" id="profileRequestDeptHead" class="w-4 h-4 mt-0.5 rounded text-[#7F636E]">
           <div>
             <p class="text-xs font-bold text-[#0A1128]">Request Department Head Status</p>
@@ -4916,16 +5166,25 @@
         <div class="pt-3 border-t border-slate-200 space-y-2">
           <p class="text-[11px] font-bold text-[#55868C] uppercase tracking-wider">Wellbeing &amp; Personal Privacy</p>
           <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="closeProfileModal(); openPermaModal('post')" class="px-3 py-1.5 rounded-xl bg-[#EFF5F6] text-[#001F54] text-xs font-bold border border-[#55868C]/30">Take Post Check-In</button>
-            <button type="button" onclick="exportMyPersonalData()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50">Export My Data (Google Docs)</button>
-            <button type="button" onclick="deleteMyPersonalData()" class="px-3 py-1.5 rounded-xl border border-rose-200 text-rose-700 text-xs font-bold hover:bg-rose-50">Delete My Private Data</button>
+            <button type="button" onclick="closeProfileModal(); openPermaModal('post')"
+              class="px-3 py-1.5 rounded-xl bg-[#EFF5F6] text-[#001F54] text-xs font-bold border border-[#55868C]/30">Take
+              Post Check-In</button>
+            <button type="button" onclick="exportMyPersonalData()"
+              class="px-3 py-1.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50">Export
+              My Data (Google Docs)</button>
+            <button type="button" onclick="deleteMyPersonalData()"
+              class="px-3 py-1.5 rounded-xl border border-rose-200 text-rose-700 text-xs font-bold hover:bg-rose-50">Delete
+              My Private Data</button>
           </div>
-          <p class="text-[10px] text-slate-500">Your SMART goals, Brain Dump journal, and individual PERMA responses are private to your account.</p>
+          <p class="text-[10px] text-slate-500">Your SMART goals, Brain Dump journal, and individual PERMA responses are
+            private to your account.</p>
         </div>
 
         <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" onclick="closeProfileModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Cancel</button>
-          <button type="submit" class="px-5 py-2 rounded-xl bg-[#001F54] text-white text-xs font-bold">Save Changes</button>
+          <button type="button" onclick="closeProfileModal()"
+            class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-[#001F54] text-white text-xs font-bold">Save
+            Changes</button>
         </div>
       </form>
     </div>
@@ -4934,8 +5193,10 @@
   <!-- ========================================================================= -->
   <!-- MODAL: NOTIFICATION & 3-TIER ALERT SOUND SETTINGS                         -->
   <!-- ========================================================================= -->
-  <div id="notificationModal" class="hidden fixed inset-0 z-50 bg-brand-ink/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-    <div class="glass-card bg-white rounded-3xl max-w-md w-full p-5 sm:p-7 shadow-2xl border border-slate-200 space-y-4 my-auto max-h-[92vh] overflow-y-auto">
+  <div id="notificationModal"
+    class="hidden fixed inset-0 z-50 bg-brand-ink/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div
+      class="glass-card bg-white rounded-3xl max-w-md w-full p-5 sm:p-7 shadow-2xl border border-slate-200 space-y-4 my-auto max-h-[92vh] overflow-y-auto">
       <div class="flex items-start justify-between pb-2.5 border-b border-slate-100">
         <div class="flex items-center gap-3">
           <div class="w-9 h-9 rounded-2xl bg-[#EFF5F6] text-[#001F54] flex items-center justify-center">
@@ -4958,7 +5219,8 @@
           <p class="text-[11px] text-slate-500" id="browserNotifStatusText">Permission needed</p>
         </div>
         <button type="button" onclick="requestBrowserNotificationPermission()" id="requestBrowserNotifBtn"
-          class="px-3 py-1.5 text-xs font-bold bg-[#001F54] text-white rounded-lg whitespace-nowrap">Enable Alerts</button>
+          class="px-3 py-1.5 text-xs font-bold bg-[#001F54] text-white rounded-lg whitespace-nowrap">Enable
+          Alerts</button>
       </div>
 
       <!-- Volume -->
@@ -4967,7 +5229,8 @@
           <span>Alert Volume</span>
           <span id="alertVolumeValue" class="text-[#55868C]">70%</span>
         </div>
-        <input type="range" id="alertVolumeSlider" min="10" max="100" value="70" oninput="saveSoundPreferences()" class="w-full accent-[#001F54]">
+        <input type="range" id="alertVolumeSlider" min="10" max="100" value="70" oninput="saveSoundPreferences()"
+          class="w-full accent-[#001F54]">
       </div>
 
       <!-- 3-Tier Sound Preferences -->
@@ -4975,9 +5238,11 @@
         <div class="p-3 rounded-2xl border border-slate-200 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <label for="soundStandardMode" class="text-xs font-bold text-[#0A1128]">Standard Request Chime</label>
-            <button type="button" onclick="testSoundTier('standard')" class="px-2 py-1 text-[10px] font-bold rounded-lg bg-[#EFF5F6] text-[#001F54]">Test Chime</button>
+            <button type="button" onclick="testSoundTier('standard')"
+              class="px-2 py-1 text-[10px] font-bold rounded-lg bg-[#EFF5F6] text-[#001F54]">Test Chime</button>
           </div>
-          <select id="soundStandardMode" onchange="saveSoundPreferences()" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white">
+          <select id="soundStandardMode" onchange="saveSoundPreferences()"
+            class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white">
             <option value="always">Play for all peer requests</option>
             <option value="available">Only when I marked myself available</option>
             <option value="off">Silent for standard requests</option>
@@ -4986,50 +5251,66 @@
 
         <label class="flex items-center justify-between gap-3 p-3 rounded-2xl border border-slate-200 cursor-pointer">
           <div class="flex items-center gap-2.5">
-            <input type="checkbox" id="soundUrgentToggle" onchange="saveSoundPreferences()" checked class="w-4 h-4 rounded text-[#7F636E]">
+            <input type="checkbox" id="soundUrgentToggle" onchange="saveSoundPreferences()" checked
+              class="w-4 h-4 rounded text-[#7F636E]">
             <div>
               <p class="text-xs font-bold text-[#0A1128]">Urgent Alert Sound</p>
               <p class="text-[10px] text-slate-500">Medical, fight, or de-escalation alerts</p>
             </div>
           </div>
-          <button type="button" onclick="event.preventDefault(); testSoundTier('urgent')" class="px-2 py-1 text-[10px] font-bold rounded-lg bg-[#F7F2F4] text-[#7F636E]">Test</button>
+          <button type="button" onclick="event.preventDefault(); testSoundTier('urgent')"
+            class="px-2 py-1 text-[10px] font-bold rounded-lg bg-[#F7F2F4] text-[#7F636E]">Test</button>
         </label>
 
-        <label class="flex items-center justify-between gap-3 p-3 rounded-2xl border border-rose-200 bg-rose-50/40 cursor-pointer">
+        <label
+          class="flex items-center justify-between gap-3 p-3 rounded-2xl border border-rose-200 bg-rose-50/40 cursor-pointer">
           <div class="flex items-center gap-2.5">
-            <input type="checkbox" id="soundLockdownToggle" onchange="saveSoundPreferences()" checked class="w-4 h-4 rounded text-rose-700">
+            <input type="checkbox" id="soundLockdownToggle" onchange="saveSoundPreferences()" checked
+              class="w-4 h-4 rounded text-rose-700">
             <div>
               <p class="text-xs font-bold text-rose-900">Lockdown Alert Tone</p>
               <p class="text-[10px] text-rose-700">Campus-wide high-priority siren</p>
             </div>
           </div>
-          <button type="button" onclick="event.preventDefault(); testSoundTier('lockdown')" class="px-2 py-1 text-[10px] font-bold rounded-lg bg-rose-100 text-rose-800">Test</button>
+          <button type="button" onclick="event.preventDefault(); testSoundTier('lockdown')"
+            class="px-2 py-1 text-[10px] font-bold rounded-lg bg-rose-100 text-rose-800">Test</button>
         </label>
 
         <!-- Quiet Hours Schedule -->
         <div class="p-3 rounded-2xl border border-slate-200 space-y-2">
           <label class="flex items-center justify-between gap-2 cursor-pointer">
             <span class="text-xs font-bold text-[#0A1128]">Quiet Hours (Mute Standard Chimes)</span>
-            <input type="checkbox" id="quietHoursEnabled" onchange="saveQuietHoursPrefs()" checked class="w-4 h-4 rounded text-[#001F54]">
+            <input type="checkbox" id="quietHoursEnabled" onchange="saveQuietHoursPrefs()" checked
+              class="w-4 h-4 rounded text-[#001F54]">
           </label>
           <div class="grid grid-cols-2 gap-2 text-[11px]">
-            <label class="space-y-0.5"><span class="text-slate-500">Starts</span><input type="time" id="quietHoursStart" value="16:30" onchange="saveQuietHoursPrefs()" class="w-full px-2 py-1 rounded-lg border border-slate-300 bg-white"></label>
-            <label class="space-y-0.5"><span class="text-slate-500">Ends</span><input type="time" id="quietHoursEnd" value="07:00" onchange="saveQuietHoursPrefs()" class="w-full px-2 py-1 rounded-lg border border-slate-300 bg-white"></label>
+            <label class="space-y-0.5"><span class="text-slate-500">Starts</span><input type="time" id="quietHoursStart"
+                value="16:30" onchange="saveQuietHoursPrefs()"
+                class="w-full px-2 py-1 rounded-lg border border-slate-300 bg-white"></label>
+            <label class="space-y-0.5"><span class="text-slate-500">Ends</span><input type="time" id="quietHoursEnd"
+                value="07:00" onchange="saveQuietHoursPrefs()"
+                class="w-full px-2 py-1 rounded-lg border border-slate-300 bg-white"></label>
           </div>
           <div class="flex flex-wrap gap-3 text-[11px] text-slate-600 pt-0.5">
-            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="quietHoursWeekends" onchange="saveQuietHoursPrefs()" checked class="w-3.5 h-3.5"> Weekends</label>
-            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="quietAllowUrgent" onchange="saveQuietHoursPrefs()" checked class="w-3.5 h-3.5"> Urgent breaks through</label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="quietHoursWeekends"
+                onchange="saveQuietHoursPrefs()" checked class="w-3.5 h-3.5"> Weekends</label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="quietAllowUrgent"
+                onchange="saveQuietHoursPrefs()" checked class="w-3.5 h-3.5"> Urgent breaks through</label>
           </div>
         </div>
       </div>
 
       <p class="text-[10px] text-slate-500 bg-[#EFF5F6] border border-[#55868C]/20 rounded-xl p-2.5 leading-snug">
-        <strong>iPhone / Android tip:</strong> For push notifications when your screen is locked, tap <em>Share → Add to Home Screen</em> in Safari (iOS 16.4+) or <em>Install App</em> in Chrome.
+        <strong>iPhone / Android tip:</strong> For push notifications when your screen is locked, tap <em>Share → Add to
+          Home Screen</em> in Safari (iOS 16.4+) or <em>Install App</em> in Chrome.
       </p>
 
       <div class="flex items-center justify-between gap-3 pt-1">
-        <button type="button" onclick="sendTestNotification()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-[#55868C] hover:bg-[#EFF5F6]">Send Test Push</button>
-        <button type="button" onclick="closeNotificationModal()" class="px-5 py-2 rounded-xl bg-[#001F54] text-white text-xs font-bold">Done</button>
+        <button type="button" onclick="sendTestNotification()"
+          class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-[#55868C] hover:bg-[#EFF5F6]">Send
+          Test Push</button>
+        <button type="button" onclick="closeNotificationModal()"
+          class="px-5 py-2 rounded-xl bg-[#001F54] text-white text-xs font-bold">Done</button>
       </div>
     </div>
   </div>
@@ -5037,21 +5318,27 @@
   <!-- ========================================================================= -->
   <!-- MODAL: PERMA PRE / POST WELLBEING ASSESSMENT (10 Likert Items)            -->
   <!-- ========================================================================= -->
-  <div id="permaModal" class="hidden fixed inset-0 z-50 bg-brand-ink/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-    <div class="glass-card bg-white rounded-3xl max-w-xl w-full p-5 sm:p-7 shadow-2xl border border-slate-200 space-y-4 my-auto max-h-[92vh] overflow-y-auto">
+  <div id="permaModal"
+    class="hidden fixed inset-0 z-50 bg-brand-ink/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div
+      class="glass-card bg-white rounded-3xl max-w-xl w-full p-5 sm:p-7 shadow-2xl border border-slate-200 space-y-4 my-auto max-h-[92vh] overflow-y-auto">
       <div class="flex items-start justify-between pb-2.5 border-b border-slate-100">
         <div>
           <h3 id="permaModalTitle" class="text-lg font-bold text-[#0A1128]">Quick Pre-Use Wellbeing Snapshot</h3>
-          <p id="permaModalSubtitle" class="text-[11px] text-[#627282] mt-0.5">Takes about 60 seconds. Private to your account.</p>
+          <p id="permaModalSubtitle" class="text-[11px] text-[#627282] mt-0.5">Takes about 60 seconds. Private to your
+            account.</p>
         </div>
-        <button onclick="closePermaModal()" class="text-slate-400 hover:text-slate-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <button onclick="closePermaModal()" class="text-slate-400 hover:text-slate-600 p-1"><i data-lucide="x"
+            class="w-5 h-5"></i></button>
       </div>
       <div id="permaQuestionsContainer" class="space-y-2.5"></div>
       <div class="flex items-center justify-between gap-3 pt-2 border-t border-slate-100">
         <span id="permaProgressCount" class="text-xs font-semibold text-[#55868C]">0 / 10 answered</span>
         <div class="flex gap-2">
-          <button type="button" onclick="closePermaModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Skip for Now</button>
-          <button type="button" onclick="submitPermaAssessment()" class="px-5 py-2 rounded-xl bg-[#001F54] text-white text-xs font-bold">Save Snapshot</button>
+          <button type="button" onclick="closePermaModal()"
+            class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Skip for Now</button>
+          <button type="button" onclick="submitPermaAssessment()"
+            class="px-5 py-2 rounded-xl bg-[#001F54] text-white text-xs font-bold">Save Snapshot</button>
         </div>
       </div>
     </div>
@@ -5060,14 +5347,17 @@
   <!-- ========================================================================= -->
   <!-- MODAL: AFTER-INCIDENT RECOVERY CARD                                       -->
   <!-- ========================================================================= -->
-  <div id="recoveryModal" class="hidden fixed inset-0 z-50 bg-brand-ink/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-    <div class="glass-card bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-4 my-auto">
+  <div id="recoveryModal"
+    class="hidden fixed inset-0 z-50 bg-brand-ink/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div
+      class="glass-card bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-4 my-auto">
       <div class="flex items-start justify-between">
         <div>
           <span class="text-[10px] font-bold uppercase tracking-wider text-[#55868C]">Post-Incident Care</span>
           <h3 class="text-lg font-bold text-[#0A1128]">Pause &amp; Reset</h3>
         </div>
-        <button onclick="closeRecoveryModal()" class="text-slate-400 hover:text-slate-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <button onclick="closeRecoveryModal()" class="text-slate-400 hover:text-slate-600 p-1"><i data-lucide="x"
+            class="w-5 h-5"></i></button>
       </div>
       <p id="recoveryReasonLabel" class="text-xs text-[#627282] leading-relaxed"></p>
       <div class="p-4 rounded-2xl bg-[#EFF5F6] border border-[#55868C]/25 text-center space-y-1">
@@ -5075,8 +5365,12 @@
         <p class="text-[11px] text-[#5E6B66]">Inhale slowly for 4 &bull; Hold for 4 &bull; Exhale slowly for 6</p>
       </div>
       <div class="flex flex-col gap-2">
-        <button type="button" onclick="recoveryRequestReset()" class="w-full py-2.5 rounded-xl bg-[#001F54] text-white text-xs font-bold">Request 5–10 Min Coverage to Decompress</button>
-        <button type="button" onclick="closeRecoveryModal(); navigateTo('wellbeing')" class="w-full py-2 rounded-xl border border-[#55868C]/35 bg-white text-[#001F54] text-xs font-bold">Open Guided Breathing &amp; Soundscapes</button>
+        <button type="button" onclick="recoveryRequestReset()"
+          class="w-full py-2.5 rounded-xl bg-[#001F54] text-white text-xs font-bold">Request 5–10 Min Coverage to
+          Decompress</button>
+        <button type="button" onclick="closeRecoveryModal(); navigateTo('wellbeing')"
+          class="w-full py-2 rounded-xl border border-[#55868C]/35 bg-white text-[#001F54] text-xs font-bold">Open
+          Guided Breathing &amp; Soundscapes</button>
       </div>
       <div id="recoveryEapList" class="space-y-2 pt-2 border-t border-slate-100"></div>
     </div>
@@ -5085,17 +5379,21 @@
   <!-- ========================================================================= -->
   <!-- MODAL: SLEEK PRINTABLE FACULTY LOUNGE ONBOARDING POSTER (No Fluff/Clipart)-->
   <!-- ========================================================================= -->
-  <div id="onboardingPosterModal" class="hidden fixed inset-0 z-50 bg-brand-ink/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+  <div id="onboardingPosterModal"
+    class="hidden fixed inset-0 z-50 bg-brand-ink/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-[#FFFDF9] rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
       <div class="flex items-center justify-between no-print">
         <span class="text-xs font-bold text-[#5E6B66]">Faculty Lounge Flyer Preview (1 Letter Page)</span>
         <div class="flex gap-2">
-          <button type="button" onclick="printOnboardingPoster()" class="px-3.5 py-1.5 rounded-xl bg-[#001F54] text-white text-xs font-bold">Print / Save PDF</button>
-          <button type="button" onclick="closeOnboardingPoster()" class="text-slate-400 hover:text-slate-700 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+          <button type="button" onclick="printOnboardingPoster()"
+            class="px-3.5 py-1.5 rounded-xl bg-[#001F54] text-white text-xs font-bold">Print / Save PDF</button>
+          <button type="button" onclick="closeOnboardingPoster()" class="text-slate-400 hover:text-slate-700 p-1"><i
+              data-lucide="x" class="w-5 h-5"></i></button>
         </div>
       </div>
 
-      <div id="onboardingPosterPrintable" class="border border-[#DCE2DC] rounded-2xl p-8 bg-[#FFFDF9] text-[#1F2B28] space-y-7 text-center">
+      <div id="onboardingPosterPrintable"
+        class="border border-[#DCE2DC] rounded-2xl p-8 bg-[#FFFDF9] text-[#1F2B28] space-y-7 text-center">
         <div class="flex flex-col items-center space-y-2">
           <img src="icon-192.png" alt="FacultyWell" class="w-12 h-12 rounded-2xl border border-[#DCE2DC]">
           <h2 class="text-3xl font-extrabold tracking-tight text-[#1F2B28]">FacultyWell</h2>
@@ -5117,12 +5415,15 @@
         </div>
 
         <div class="text-left max-w-sm mx-auto space-y-2.5 text-xs text-[#35423E] pt-3 border-t border-[#DCE2DC]">
-          <p><strong>1. Scan &amp; Install:</strong> Open the link on iPhone (Safari &rarr; Share &rarr; <em>Add to Home Screen</em>) or Android (Chrome &rarr; <em>Install App</em>).</p>
-          <p><strong>2. Join Your School:</strong> Sign in, enter the Join Code above, and add your position and room number.</p>
+          <p><strong>1. Scan &amp; Install:</strong> Open the link on iPhone (Safari &rarr; Share &rarr; <em>Add to Home
+              Screen</em>) or Android (Chrome &rarr; <em>Install App</em>).</p>
+          <p><strong>2. Join Your School:</strong> Sign in, enter the Join Code above, and add your position and room
+            number.</p>
           <p><strong>3. Enable Alerts:</strong> Tap the Bell icon to turn on push notifications and alert chimes.</p>
         </div>
 
-        <p class="text-[10px] text-[#5E6B66]">Private &amp; secure. Do not enter student names in requests. Supplemental to official school safety procedures.</p>
+        <p class="text-[10px] text-[#5E6B66]">Private &amp; secure. Do not enter student names in requests. Supplemental
+          to official school safety procedures.</p>
       </div>
     </div>
   </div>
