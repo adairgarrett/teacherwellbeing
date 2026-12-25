@@ -1,12 +1,21 @@
 'use strict';
 
 const crypto = require('crypto');
+const { setGlobalOptions } = require('firebase-functions/v2');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { onDocumentCreated, onDocumentUpdated } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestore');
 const { getMessaging } = require('firebase-admin/messaging');
+
+// Cost guardrails: colocate with Firestore (us-east1), cap scaling, minimal RAM
+setGlobalOptions({
+  region: 'us-east1',
+  maxInstances: 3,
+  memory: '256MiB',
+  timeoutSeconds: 60
+});
 
 initializeApp();
 const db = getFirestore();
@@ -650,19 +659,25 @@ exports.onRequestUpdated = onDocumentUpdated('schools/{schoolId}/requests/{reqId
 // ---------------------------------------------------------------------------
 // 7. AUTO-ARCHIVE CLAIMED REQUESTS AFTER 10 MINUTES (server-side)
 // ---------------------------------------------------------------------------
-exports.cleanupExpiredRequests = onSchedule('every 2 minutes', async () => {
-  const now = Timestamp.now();
-  const expiredSnap = await db
-    .collectionGroup('requests')
-    .where('status', '==', 'Claimed')
-    .where('expiresAt', '<=', now)
-    .limit(200)
-    .get();
+// Runs every 15 min during weekday school hours (Central Time) to keep
+// idle Cloud Scheduler & Firestore reads minimal while clients hide expired
+// 10-minute requests instantly in real time.
+exports.cleanupExpiredRequests = onSchedule(
+  { schedule: '*/15 6-18 * * 1-5', timeZone: 'America/Chicago' },
+  async () => {
+    const now = Timestamp.now();
+    const expiredSnap = await db
+      .collectionGroup('requests')
+      .where('status', '==', 'Claimed')
+      .where('expiresAt', '<=', now)
+      .limit(200)
+      .get();
 
-  if (expiredSnap.empty) return;
-  const batch = db.batch();
-  expiredSnap.docs.forEach((docSnap) => {
-    batch.delete(docSnap.ref);
-  });
-  await batch.commit();
-});
+    if (expiredSnap.empty) return;
+    const batch = db.batch();
+    expiredSnap.docs.forEach((docSnap) => {
+      batch.delete(docSnap.ref);
+    });
+    await batch.commit();
+  }
+);

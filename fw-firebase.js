@@ -38,7 +38,7 @@
   const app = initializeApp(window.FACULTYWELL_FIREBASE_CONFIG);
   const auth = authMod.getAuth(app);
   const db = fsMod.getFirestore(app);
-  const functions = fnMod.getFunctions(app);
+  const functions = fnMod.getFunctions(app, 'us-east1');
   let messaging = null;
   if (msgMod && 'Notification' in window && 'serviceWorker' in navigator) {
     try {
@@ -212,7 +212,8 @@
 
     const reqQuery = fsMod.query(
       fsMod.collection(db, 'schools', schoolId, 'requests'),
-      fsMod.orderBy('createdAt', 'desc')
+      fsMod.orderBy('createdAt', 'desc'),
+      fsMod.limit(50)
     );
     activeUnsubs.push(
       fsMod.onSnapshot(reqQuery, (snap) => {
@@ -269,7 +270,13 @@
     );
 
     activeUnsubs.push(
-      fsMod.onSnapshot(fsMod.collection(db, 'schools', schoolId, 'kudos'), (snap) => {
+      fsMod.onSnapshot(
+        fsMod.query(
+          fsMod.collection(db, 'schools', schoolId, 'kudos'),
+          fsMod.orderBy('createdAt', 'desc'),
+          fsMod.limit(30)
+        ),
+        (snap) => {
         const s = ensureLocalSchoolShell(schoolId);
         const kudos = [];
         snap.forEach((docSnap) => {
@@ -310,7 +317,11 @@
     );
     activeUnsubs.push(
       fsMod.onSnapshot(
-        fsMod.query(fsMod.collection(db, 'schools', schoolId, 'auditLogs'), fsMod.orderBy('createdAt', 'desc')),
+        fsMod.query(
+          fsMod.collection(db, 'schools', schoolId, 'auditLogs'),
+          fsMod.orderBy('createdAt', 'desc'),
+          fsMod.limit(25)
+        ),
         (snap) => {
           const s = ensureLocalSchoolShell(schoolId);
           const logs = [];
