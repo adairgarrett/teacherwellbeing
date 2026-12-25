@@ -11,9 +11,9 @@ rules_version = '2';
 // serverTimestamp().
 //
 // Cloud Functions (Admin SDK) are responsible for:
-//   - Creating schools/{schoolId}, schoolJoinCodes/{code},
-//     adminSettings/config, and creator's admin member doc atomically
-//     (createSchool).
+//   - Creating schools/{schoolId}, schoolDirectory/{schoolId},
+//     schoolJoinCodes/{code}, adminSettings/config, and creator's admin
+//     member doc atomically (createSchool).
 //   - Verifying join codes, enforcing allowedDomains, and creating
 //     schools/{schoolId}/members/{uid} + updating users/{uid}.schoolIds
 //     (joinSchoolByCode).
@@ -27,6 +27,14 @@ rules_version = '2';
 //   - schoolId: string
 //   - createdAt: timestamp
 //   Access: Completely denied to clients (Admin SDK only).
+//
+// Collection: schoolDirectory/{schoolId}
+//   - name: string
+//   - district: string
+//   - createdAt: timestamp
+//   Access: Read by authenticated users; writes denied (Admin SDK only).
+//   Contains only non-sensitive directory metadata (no emails, join codes,
+//   rooms, or requests).
 //
 // Collection: schools/{schoolId}
 //   - name: string (required, 1..120, admin editable)
@@ -644,6 +652,15 @@ service cloud.firestore {
     // ===============================================================
     match /schoolJoinCodes/{code} {
       allow read, write: if false;
+    }
+
+    // ===============================================================
+    // 1b. schoolDirectory/{schoolId} — Read-only directory for signed-in users
+    // ===============================================================
+    match /schoolDirectory/{schoolId} {
+      allow read: if isAuthenticated();
+      // Written exclusively by Cloud Function createSchool (Admin SDK).
+      allow write: if false;
     }
 
     // ===============================================================

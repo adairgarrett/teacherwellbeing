@@ -755,10 +755,48 @@
     }
   };
 
+  window.renderActiveSchoolsDirectory = function () {
+    const listEl = document.getElementById('activeSchoolsList');
+    if (!listEl) return;
+    const q = ((document.getElementById('activeSchoolsSearch') && document.getElementById('activeSchoolsSearch').value) || '').trim().toLowerCase();
+    const selectedId = (document.getElementById('loginSelectedSchoolId') && document.getElementById('loginSelectedSchoolId').value) || '';
+    const source = fw.mode === 'firebase' && Array.isArray(fw.activeSchoolsDirectory)
+      ? fw.activeSchoolsDirectory
+      : Object.values(fw.store.schools || {}).map((s) => ({ id: s.id, name: s.name, district: s.district || '' }));
+    const filtered = source.filter((s) => !q || (s.name || '').toLowerCase().includes(q) || (s.district || '').toLowerCase().includes(q));
+    if (filtered.length === 0) {
+      listEl.innerHTML = `<div class="p-2.5 text-[11px] text-slate-500 text-center">No matching active schools. <button type="button" onclick="switchLoginTab('create')" class="text-[#001F54] font-bold underline">Register New School</button></div>`;
+      return;
+    }
+    listEl.innerHTML = filtered
+      .map((s) => {
+        const active = s.id === selectedId;
+        return `<button type="button" onclick="selectActiveSchool('${escapeHtml(s.id)}', '${escapeHtml(s.name)}')" class="w-full text-left px-3 py-2 text-xs flex items-center justify-between gap-2 ${active ? 'bg-[#EFF5F6] text-[#001F54] font-bold' : 'hover:bg-white text-slate-700'}">
+          <span class="truncate">${escapeHtml(s.name)}</span>
+          <span class="text-[10px] text-slate-400 flex-shrink-0 truncate max-w-[110px]">${escapeHtml(s.district || '')}</span>
+        </button>`;
+      })
+      .join('');
+  };
+
+  window.selectActiveSchool = function (schoolId, schoolName) {
+    const idEl = document.getElementById('loginSelectedSchoolId');
+    const hint = document.getElementById('selectedSchoolHint');
+    if (idEl) idEl.value = schoolId;
+    if (hint) hint.textContent = `Selected: ${schoolName}. Enter this school's Join Code to continue.`;
+    window.renderActiveSchoolsDirectory();
+  };
+
+  window.fwGoogleSignIn = async function () {
+    if (fw.mode === 'firebase' && fw.firebase && fw.firebase.signInWithGoogle) {
+      try { await fw.firebase.signInWithGoogle(); } catch (e) { window.showToast(e.message || 'Google sign-in canceled.', 'error'); }
+    }
+  };
+
   window.openLoginModal = function (mode) {
     populatePositionSelect('loginPositionSelect', 'Teacher');
     window.toggleOtherPositionField('loginPositionSelect', 'loginPositionOtherWrap');
-    ['loginEmail', 'loginName', 'loginDepartment', 'loginRoomInput', 'loginPositionOther', 'loginNewSchoolName', 'loginNewSchoolDistrict'].forEach((id) => {
+    ['loginEmail', 'loginName', 'loginPassword', 'loginDepartment', 'loginRoomInput', 'loginPositionOther', 'loginNewSchoolName', 'loginNewSchoolDistrict', 'loginCustomJoinCode', 'loginSelectedSchoolId', 'activeSchoolsSearch'].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.value = '';
     });
@@ -769,6 +807,14 @@
       const s = fw.getSchool();
       codeInput.value = s && fw.mode === 'local' ? s.joinCode : '';
     }
+    const fbSec = document.getElementById('firebaseAuthSection');
+    const fbPw = document.getElementById('firebasePasswordWrap');
+    if (fbSec) fbSec.classList.toggle('hidden', fw.mode !== 'firebase');
+    if (fbPw) fbPw.classList.toggle('hidden', fw.mode !== 'firebase');
+    if (fw.mode === 'firebase' && fw.firebase && fw.firebase.loadActiveSchoolsDirectory) {
+      fw.firebase.loadActiveSchoolsDirectory();
+    }
+    window.renderActiveSchoolsDirectory();
     window.switchLoginTab(mode === 'create' ? 'create' : 'join');
     document.getElementById('schoolLoginModal').classList.remove('hidden');
     bindAllLocationComboboxes();
@@ -812,13 +858,24 @@
       }
 
       if (fw.mode === 'firebase' && fw.firebase && fw.firebase.createSchoolFlow) {
-        await fw.firebase.createSchoolFlow({ email, schoolName: newSchoolName, district: newDistrict, name, position, positionCustom, department, room });
+        const password = (document.getElementById('loginPassword') && document.getElementById('loginPassword').value) || '';
+        const customJoinCode = (document.getElementById('loginCustomJoinCode') && document.getElementById('loginCustomJoinCode').value) || '';
+        await fw.firebase.createSchoolFlow({ email, password, schoolName: newSchoolName, district: newDistrict, customJoinCode, name, position, positionCustom, department, room });
         window.closeLoginModal();
         return;
       }
 
       const schoolId = 'sch-' + Date.now();
-      const joinCode = generateCode();
+      const rawCustom = ((document.getElementById('loginCustomJoinCode') && document.getElementById('loginCustomJoinCode').value) || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+      if (rawCustom && (rawCustom.length < 6 || rawCustom.length > 20)) {
+        window.showToast('Custom join code must be 6 to 20 letters, numbers, or hyphens.', 'error');
+        return;
+      }
+      if (rawCustom && Object.values(fw.store.schools).some((s) => (s.joinCode || '').toUpperCase() === rawCustom)) {
+        window.showToast('That join code is already in use by another school. Choose another or leave blank for random.', 'error');
+        return;
+      }
+      const joinCode = rawCustom || generateCode();
       const uid = 'usr-' + email.replace(/[^a-z0-9]/g, '_');
       const school = {
         id: schoolId,
@@ -885,7 +942,9 @@
     }
 
     if (fw.mode === 'firebase' && fw.firebase && fw.firebase.joinSchoolFlow) {
-      await fw.firebase.joinSchoolFlow({ email, joinCode: enteredCode, name, position, positionCustom, department, room, requestedDeptHead });
+      const password = (document.getElementById('loginPassword') && document.getElementById('loginPassword').value) || '';
+      const selectedSchoolId = (document.getElementById('loginSelectedSchoolId') && document.getElementById('loginSelectedSchoolId').value) || '';
+      await fw.firebase.joinSchoolFlow({ email, password, schoolId: selectedSchoolId, joinCode: enteredCode, name, position, positionCustom, department, room, requestedDeptHead });
       window.closeLoginModal();
       return;
     }
@@ -965,7 +1024,10 @@
     }
   };
 
-  window.logoutUser = function () {
+  window.logoutUser = async function () {
+    if (fw.mode === 'firebase' && fw.firebase && fw.firebase.signOut) {
+      try { await fw.firebase.signOut(); } catch (e) { }
+    }
     fw.session.uid = null;
     fw.session.email = null;
     persistSession();
@@ -1788,20 +1850,49 @@
     }
   };
 
-  window.regenerateSchoolJoinCode = function () {
+  window.regenerateSchoolJoinCode = async function (useCustom) {
     if (!fw.isAdmin()) return;
     const school = fw.getSchool();
-    const newCode = generateCode();
+    const customInput = document.getElementById('adminCustomJoinCodeInput');
+    const rawCustom = useCustom && customInput ? customInput.value.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '') : '';
+    if (useCustom && (!rawCustom || rawCustom.length < 6 || rawCustom.length > 20)) {
+      window.showToast('Custom join code must be 6 to 20 letters, numbers, or hyphens.', 'error');
+      return;
+    }
+    if (fw.mode === 'firebase' && fw.firebase && fw.firebase.regenerateJoinCode) {
+      try {
+        await fw.firebase.regenerateJoinCode(school.id, rawCustom);
+        if (customInput) customInput.value = '';
+      } catch (e) {
+        window.showToast(e.message || 'Could not update join code.', 'error');
+      }
+      return;
+    }
+    if (rawCustom && Object.values(fw.store.schools).some((s) => s.id !== school.id && (s.joinCode || '').toUpperCase() === rawCustom)) {
+      window.showToast('That join code is already used by another school.', 'error');
+      return;
+    }
+    const newCode = rawCustom || generateCode();
     school.joinCode = newCode;
-    addAuditLog(school, 'join_code_rotated', `Rotated join code`, fw.getMember());
+    if (customInput) customInput.value = '';
+    addAuditLog(school, 'join_code_rotated', rawCustom ? 'Set custom join code' : 'Generated new random join code', fw.getMember());
     persistStore({ type: 'school_updated' });
     renderAdminPanel();
-    window.showToast(`New Join Code generated: ${newCode}`, 'success');
+    window.showToast(`New Join Code active: ${newCode}`, 'success');
   };
 
-  window.setMemberRoleLocal = function (uid, role, deptHeadStatus) {
+  window.setMemberRoleLocal = async function (uid, role, deptHeadStatus) {
     if (!fw.isAdmin()) return;
     const school = fw.getSchool();
+    if (fw.mode === 'firebase' && fw.firebase && fw.firebase.setMemberRole) {
+      try {
+        await fw.firebase.setMemberRole(school.id, uid, role, deptHeadStatus);
+        window.showToast(`Role updated to ${role.replace('_', ' ')}.`, 'success');
+      } catch (e) {
+        window.showToast(e.message || 'Could not update role.', 'error');
+      }
+      return;
+    }
     const target = school.members[uid];
     if (!target) return;
 
@@ -1822,9 +1913,14 @@
     window.showToast(`Updated ${target.name} to ${role.replace('_', ' ')}.`, 'success');
   };
 
-  window.deleteSchoolRoom = function (roomId) {
+  window.deleteSchoolRoom = async function (roomId) {
     if (!fw.isAdmin()) return;
     const school = fw.getSchool();
+    if (fw.mode === 'firebase' && fw.firebase && fw.firebase.deleteRoom) {
+      await fw.firebase.deleteRoom(school.id, roomId);
+      window.showToast('Location removed.', 'info');
+      return;
+    }
     school.rooms = (school.rooms || []).filter((r) => r.id !== roomId);
     persistStore({ type: 'rooms_updated' });
     renderAdminPanel();
@@ -2154,6 +2250,7 @@
 
   window.fwPlatform = fw;
   window.fwAudio = fwAudio;
+  window.fwRefreshAllUI = refreshAllUI;
 
   window.addEventListener('DOMContentLoaded', () => {
     setupSwUpdateListener();

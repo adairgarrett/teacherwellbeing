@@ -4,6 +4,7 @@ const ASSETS_TO_CACHE = [
   './index.html',
   './firebase-config.js',
   './fw-platform.js',
+  './fw-firebase.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',

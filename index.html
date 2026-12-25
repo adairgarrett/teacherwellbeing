@@ -1950,14 +1950,21 @@
             <h1 class="text-2xl sm:text-3xl font-extrabold text-[#0A1128] mt-1" id="adminSchoolNameDisplay">Campus Admin</h1>
             <p class="text-xs text-[#627282]">Manage join codes, Department Head lockdown permissions, campus locations, and alert logs.</p>
           </div>
-          <div class="p-3 rounded-2xl bg-[#EFF5F6] border border-[#55868C]/30 flex items-center gap-3">
-            <div>
-              <p class="text-[10px] font-bold uppercase tracking-wider text-[#55868C]">School Join Code</p>
-              <p id="adminJoinCodeDisplay" class="text-lg font-mono font-extrabold text-[#001F54]">----</p>
+          <div class="p-3 rounded-2xl bg-[#EFF5F6] border border-[#55868C]/30 space-y-2 max-w-full">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <p class="text-[10px] font-bold uppercase tracking-wider text-[#55868C]">School Join Code</p>
+                <p id="adminJoinCodeDisplay" class="text-lg font-mono font-extrabold text-[#001F54]">----</p>
+              </div>
+              <div class="flex flex-col gap-1">
+                <button type="button" onclick="copySchoolJoinCode()" class="px-2.5 py-1 rounded-lg bg-[#001F54] text-white text-[11px] font-bold">Copy</button>
+                <button type="button" onclick="regenerateSchoolJoinCode()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 text-[11px] font-bold">Random Code</button>
+              </div>
             </div>
-            <div class="flex flex-col gap-1">
-              <button type="button" onclick="copySchoolJoinCode()" class="px-2.5 py-1 rounded-lg bg-[#001F54] text-white text-[11px] font-bold">Copy</button>
-              <button type="button" onclick="regenerateSchoolJoinCode()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 text-[11px] font-bold">Rotate</button>
+            <div class="flex items-center gap-1.5 pt-1 border-t border-[#55868C]/20">
+              <input type="text" id="adminCustomJoinCodeInput" placeholder="Custom code (6-20 chars)" maxlength="20"
+                class="flex-1 min-w-[120px] px-2 py-1 text-[11px] font-mono uppercase rounded-lg border border-slate-300 bg-white">
+              <button type="button" onclick="regenerateSchoolJoinCode(true)" class="px-2 py-1 rounded-lg bg-[#55868C] text-white text-[11px] font-bold whitespace-nowrap">Set Code</button>
             </div>
           </div>
         </div>
@@ -4366,6 +4373,9 @@
             localStorage.setItem('fw_notifications', JSON.stringify(state.notifications));
           } catch (e) { }
           updateNotificationUI();
+          if (window.fwPlatform && window.fwPlatform.mode === 'firebase' && window.fwPlatform.firebase && window.fwPlatform.firebase.registerPushToken) {
+            window.fwPlatform.firebase.registerPushToken().catch(() => { });
+          }
           showToast('Notifications enabled for FacultyWell!', 'success');
           dispatchSystemNotification('FacultyWell Alerts Active', 'You will now receive notifications when available or for school-wide alerts.');
         } else {
@@ -4452,13 +4462,39 @@
         <button type="button" id="tabCreateSchoolBtn" onclick="switchLoginTab('create')" class="flex-1 py-2 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-800">Register New School</button>
       </div>
 
+      <!-- Live Firebase Google Sign-In & Password (visible only when Firebase connected) -->
+      <div id="firebaseAuthSection" class="hidden space-y-2.5">
+        <button type="button" onclick="fwGoogleSignIn()"
+          class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-[#0A1128] font-bold text-xs shadow-sm flex items-center justify-center gap-2 transition-colors">
+          <i data-lucide="globe" class="w-4 h-4 text-[#55868C]"></i>
+          <span>Continue with Google (School Account)</span>
+        </button>
+        <div class="flex items-center gap-2 text-[10px] text-slate-400">
+          <span class="flex-1 border-t border-slate-200"></span>
+          <span>or use email &amp; password below</span>
+          <span class="flex-1 border-t border-slate-200"></span>
+        </div>
+      </div>
+
       <form onsubmit="handleSchoolLogin(event)" class="space-y-3">
-        <!-- Join existing school -->
-        <div id="loginJoinSection">
-          <label for="loginSchoolCode" class="block text-xs font-bold text-slate-700 mb-1">School Join Code <span class="text-rose-500">*</span></label>
-          <input type="text" id="loginSchoolCode" placeholder="e.g. HCHS-2026"
-            class="w-full px-3 py-2 text-sm font-mono uppercase rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#001F54] bg-white">
-          <p class="text-[10px] text-slate-400 mt-1">Keeps schools isolated regardless of email domain (works for staff with personal emails too).</p>
+        <!-- Join existing school (browse active schools list first) -->
+        <div id="loginJoinSection" class="space-y-2.5">
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <label for="activeSchoolsSearch" class="text-xs font-bold text-slate-700">Active Schools on FacultyWell</label>
+              <button type="button" onclick="switchLoginTab('create')" class="text-[10px] font-bold text-[#55868C] hover:underline">Not listed? Register School</button>
+            </div>
+            <input type="text" id="activeSchoolsSearch" oninput="renderActiveSchoolsDirectory()" placeholder="Search active schools..."
+              class="w-full px-3 py-1.5 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#001F54]">
+            <div id="activeSchoolsList" class="max-h-28 overflow-y-auto border border-slate-200 rounded-xl bg-slate-50/70 divide-y divide-slate-100"></div>
+            <input type="hidden" id="loginSelectedSchoolId" value="">
+          </div>
+          <div>
+            <label for="loginSchoolCode" class="block text-xs font-bold text-slate-700 mb-1">School Join Code <span class="text-rose-500">*</span></label>
+            <input type="text" id="loginSchoolCode" placeholder="e.g. K7M4-P9R2"
+              class="w-full px-3 py-2 text-sm font-mono uppercase rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#001F54] bg-white">
+            <p class="text-[10px] text-slate-400 mt-1" id="selectedSchoolHint">Keeps schools isolated regardless of email domain (works for staff with personal emails too).</p>
+          </div>
         </div>
 
         <!-- Create new school -->
@@ -4473,6 +4509,18 @@
             <input type="text" id="loginNewSchoolDistrict" placeholder="e.g. Metro County Schools"
               class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#001F54] bg-white">
           </div>
+          <div>
+            <label for="loginCustomJoinCode" class="block text-xs font-bold text-slate-700 mb-1">Join Code (Optional — leave blank to auto-generate)</label>
+            <input type="text" id="loginCustomJoinCode" maxlength="20" placeholder="Leave blank for unique random code"
+              class="w-full px-3 py-2 text-xs font-mono uppercase rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#001F54] bg-white">
+            <p class="text-[10px] text-slate-400 mt-1">Admins can rotate to a new random or custom code anytime in the Admin Panel.</p>
+          </div>
+        </div>
+
+        <div id="firebasePasswordWrap" class="hidden">
+          <label for="loginPassword" class="block text-xs font-bold text-slate-700 mb-1">Password (if not using Google Sign-In)</label>
+          <input type="password" id="loginPassword" placeholder="Minimum 6 characters"
+            class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#001F54] bg-white">
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -4677,6 +4725,7 @@
   <!-- Firebase config & FacultyWell Platform Engine -->
   <script src="firebase-config.js"></script>
   <script src="fw-platform.js"></script>
+  <script src="fw-firebase.js"></script>
 </body>
 
 </html>

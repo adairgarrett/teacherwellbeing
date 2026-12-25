@@ -35,6 +35,15 @@ function generateJoinCode() {
   return out.slice(0, 4) + '-' + out.slice(4);
 }
 
+function normalizeCustomJoinCode(raw) {
+  const cleaned = String(raw || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').replace(/^-+|-+$/g, '');
+  if (!cleaned) return '';
+  if (cleaned.length < 6 || cleaned.length > 20) {
+    throw new HttpsError('invalid-argument', 'Join codes must be 6 to 20 letters, numbers, or hyphens.');
+  }
+  return cleaned;
+}
+
 function sanitizeStr(val, maxLen) {
   return String(val || '').trim().slice(0, maxLen);
 }
@@ -135,12 +144,15 @@ exports.createSchool = onCall(async (request) => {
 
   const schoolRef = db.collection('schools').doc();
   const schoolId = schoolRef.id;
-  const joinCode = generateJoinCode();
+  const requestedCustom = normalizeCustomJoinCode(request.data.customJoinCode);
+  const joinCode = requestedCustom || generateJoinCode();
 
   await db.runTransaction(async (tx) => {
     const codeRef = db.doc(`schoolJoinCodes/${joinCode}`);
     const existing = await tx.get(codeRef);
-    if (existing.exists) throw new HttpsError('aborted', 'Please retry school creation.');
+    if (existing.exists) {
+      throw new HttpsError('already-exists', requestedCustom ? 'That join code is already in use. Choose another or generate a random code.' : 'Please retry school creation.');
+    }
 
     tx.set(schoolRef, {
       name: schoolName,
@@ -149,6 +161,13 @@ exports.createSchool = onCall(async (request) => {
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
       activeLockdown: null
+    });
+
+    // Public-safe active schools directory (NO emails, codes, rooms, or requests)
+    tx.set(db.doc(`schoolDirectory/${schoolId}`), {
+      name: schoolName,
+      district,
+      createdAt: FieldValue.serverTimestamp()
     });
 
     tx.set(codeRef, {
@@ -242,6 +261,10 @@ exports.joinSchoolByCode = onCall(async (request) => {
     throw new HttpsError('not-found', 'Invalid school join code. Check with your school administrator.');
   }
   const { schoolId } = codeSnap.data();
+  const expectedSchoolId = sanitizeStr(request.data.schoolId, 80);
+  if (expectedSchoolId && expectedSchoolId !== schoolId) {
+    throw new HttpsError('permission-denied', 'That join code does not match the selected school.');
+  }
 
   const settingsSnap = await db.doc(`schools/${schoolId}/adminSettings/config`).get();
   const allowedDomains = (settingsSnap.exists && settingsSnap.data().allowedDomains) || [];
@@ -346,13 +369,19 @@ exports.regenerateJoinCode = onCall(async (request) => {
   const configRef = db.doc(`schools/${schoolId}/adminSettings/config`);
   const oldConfig = await configRef.get();
   const oldCode = oldConfig.exists ? oldConfig.data().joinCode : null;
-  const newCode = generateJoinCode();
+  const customCode = normalizeCustomJoinCode(request.data.customJoinCode);
+  const newCode = customCode || generateJoinCode();
 
-  const batch = db.batch();
-  if (oldCode) batch.delete(db.doc(`schoolJoinCodes/${oldCode}`));
-  batch.set(db.doc(`schoolJoinCodes/${newCode}`), { schoolId, createdAt: FieldValue.serverTimestamp() });
-  batch.set(configRef, { joinCode: newCode, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
-  await batch.commit();
+  await db.runTransaction(async (tx) => {
+    const newCodeRef = db.doc(`schoolJoinCodes/${newCode}`);
+    const existingNew = await tx.get(newCodeRef);
+    if (existingNew.exists && newCode !== oldCode) {
+      throw new HttpsError('already-exists', 'That join code is already used by another school.');
+    }
+    if (oldCode && oldCode !== newCode) tx.delete(db.doc(`schoolJoinCodes/${oldCode}`));
+    tx.set(newCodeRef, { schoolId, createdAt: FieldValue.serverTimestamp() });
+    tx.set(configRef, { joinCode: newCode, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  });
 
   await writeAuditLog(schoolId, {
     action: 'join_code_rotated',
@@ -549,6 +578,17 @@ exports.onRequestCreated = onDocumentCreated('schools/{schoolId}/requests/{reqId
   const needsNurse = optsText.includes('nurse') || optsText.includes('medical');
   const needsCounselor = optsText.includes('counselor');
 
+  // Server-compute Nurse/Counselor Away -> Front Office / Admin fallback routing
+  let fallbackRoutedTo = data.fallbackRoutedTo || null;
+  if (!fallbackRoutedTo && (needsNurse || needsCounselor)) {
+    const targetPos = needsNurse ? 'School Nurse / Clinic Staff' : 'Counselor';
+    const specialists = membersSnap.docs.map((d) => d.data()).filter((m) => m.position === targetPos);
+    if (specialists.length > 0 && specialists.every((m) => m.presenceStatus === 'away')) {
+      fallbackRoutedTo = 'Front Office / Admin';
+      await event.data.ref.update({ fallbackRoutedTo, updatedAt: FieldValue.serverTimestamp() });
+    }
+  }
+
   membersSnap.forEach((docSnap) => {
     const m = docSnap.data();
     if (m.uid === data.createdByUid) return;
@@ -564,7 +604,7 @@ exports.onRequestCreated = onDocumentCreated('schools/{schoolId}/requests/{reqId
       targetUids.push(m.uid);
       return;
     }
-    if (data.fallbackRoutedTo && (m.position === 'Secretary / Front Office' || m.role === 'admin')) {
+    if (fallbackRoutedTo && (m.position === 'Secretary / Front Office' || m.role === 'admin')) {
       targetUids.push(m.uid);
       return;
     }
@@ -577,7 +617,7 @@ exports.onRequestCreated = onDocumentCreated('schools/{schoolId}/requests/{reqId
     targetUids,
     {
       title: data.urgent ? `URGENT Alert: ${data.room}` : `Support Needed: ${data.room}`,
-      body: `${(data.options || []).join(', ')} — ${data.requesterName}${data.fallbackRoutedTo ? ` (Routed to ${data.fallbackRoutedTo})` : ''}`,
+      body: `${(data.options || []).join(', ')} — ${data.requesterName}${fallbackRoutedTo ? ` (Routed to ${fallbackRoutedTo})` : ''}`,
       reqId,
       tag: `req-${reqId}`
     },
