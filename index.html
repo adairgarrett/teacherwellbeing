@@ -24,6 +24,8 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap"
     rel="stylesheet">
 
+  <!-- Lightweight QR generator for printable onboarding poster (no images/clip art) -->
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -31,31 +33,27 @@
         extend: {
           colors: {
             brand: {
-              // Exact 5-Color Serene Palette
-              prussian: '#0A1128',    // Prussian Blue (Deepest background/headers/ink)
-              navy: '#001F54',        // Deep Navy (Primary actions, confident academic foundation)
-              cyan: '#55868C',        // Dark Cyan (Serene calming teal/mint accent)
-              rose: '#7F636E',        // Smoky Rose (Dignified, warm caring & gentle urgency)
-              linen: '#FEFCFB',       // Warm White / Alabaster (Pristine serene background)
-
-              // Soft tints for mindful cards & tags
-              cyanSoft: '#EFF5F6',    // Soft serene cyan wash
-              cyanHover: '#477278',   // Deeper cyan for hover
-              roseSoft: '#F7F2F4',    // Soft smoky rose wash
-              roseHover: '#6B525D',   // Deeper smoky rose
-              navySoft: '#EDF2F8',    // Soft navy wash
-
-              // Mappings to streamline existing utility styles
-              soft: '#F3F7F8',        // Calming linen-cyan wash
-              softHover: '#E7EFF1',   // Hover wash
-              light: '#DCE7E9',       // Light border
-              accent: '#001F54',      // Deep Navy primary accent
-              accentDark: '#0A1128',  // Prussian Blue
-              serene: '#55868C',      // Dark Cyan
-              ink: '#0A1128',         // Prussian Blue primary text
-              slate: '#1E2B37',       // Secondary deep text
-              muted: '#627282',       // Soft muted slate
-              border: '#E1E9EA',      // Soft calming border
+              // Warmer, peaceful sanctuary palette: linen cream, deep forest-slate, eucalyptus sage, warm terracotta rose
+              prussian: '#1F2B28',
+              navy: '#26413C',
+              cyan: '#5B7F70',
+              rose: '#8F6562',
+              linen: '#F8F4EE',
+              cyanSoft: '#EDF3EF',
+              cyanHover: '#4C6D5F',
+              roseSoft: '#F6EFEA',
+              roseHover: '#7B5451',
+              navySoft: '#EDF2EF',
+              soft: '#F2F0EA',
+              softHover: '#E8ECE7',
+              light: '#DCE3DD',
+              accent: '#26413C',
+              accentDark: '#1F2B28',
+              serene: '#5B7F70',
+              ink: '#1F2B28',
+              slate: '#35423E',
+              muted: '#5E6B66',
+              border: '#DDE2DC',
             }
           },
           fontFamily: {
@@ -185,6 +183,185 @@
         display: none !important;
       }
     }
+
+    /* =====================================================================
+     * Warmer, Peaceful Palette Overrides + Gentle-on-the-Eyes Mode
+     * Shifts stark blue/white surfaces to warm linen, eucalyptus sage & clay
+     * ===================================================================== */
+    :root {
+      --fw-bg: #F8F4EE;
+      --fw-card: #FFFDF9;
+      --fw-surface: #F2F0EA;
+      --fw-border: #DCE2DC;
+      --fw-ink: #1F2B28;
+      --fw-muted: #5E6B66;
+      --fw-primary: #26413C;
+      --fw-primary-dark: #1B2E2B;
+      --fw-sage: #5B7F70;
+      --fw-sage-soft: #EDF3EF;
+      --fw-clay: #8F6562;
+      --fw-clay-soft: #F6EFEA;
+    }
+
+    html, body {
+      background-color: var(--fw-bg) !important;
+      color: var(--fw-ink) !important;
+    }
+
+    .glass-card {
+      background: rgba(255, 253, 249, 0.96) !important;
+      border: 1px solid rgba(91, 127, 112, 0.18) !important;
+      box-shadow: 0 6px 24px -6px rgba(31, 43, 40, 0.06) !important;
+    }
+
+    .hero-glow {
+      background: radial-gradient(circle at 50% 8%, rgba(91, 127, 112, 0.12) 0%, rgba(235, 224, 208, 0.25) 45%, rgba(248, 244, 238, 0) 78%) !important;
+    }
+
+    /* Harmonize existing hex utility classes into the warm peaceful sanctuary palette */
+    .bg-\[\#FEFCFB\], .bg-\[\#FEFCFB\]\/95 { background-color: var(--fw-card) !important; }
+    .bg-\[\#EFF5F6\], .bg-\[\#EDF2F8\] { background-color: var(--fw-sage-soft) !important; }
+    .bg-\[\#F7F2F4\], .bg-\[\#F7F2F4\]\/40, .bg-\[\#F7F2F4\]\/60 { background-color: var(--fw-clay-soft) !important; }
+    .bg-\[\#001F54\] { background-color: var(--fw-primary) !important; }
+    .hover\:bg-\[\#0A1128\]:hover, .bg-\[\#0A1128\] { background-color: var(--fw-primary-dark) !important; }
+    .bg-\[\#55868C\] { background-color: var(--fw-sage) !important; }
+    .bg-\[\#7F636E\] { background-color: var(--fw-clay) !important; }
+    .text-\[\#001F54\] { color: var(--fw-primary) !important; }
+    .text-\[\#0A1128\] { color: var(--fw-ink) !important; }
+    .text-\[\#55868C\] { color: var(--fw-sage) !important; }
+    .text-\[\#7F636E\] { color: var(--fw-clay) !important; }
+    .text-\[\#627282\] { color: var(--fw-muted) !important; }
+    .border-\[\#001F54\], .border-\[\#001F54\]\/20, .border-\[\#001F54\]\/25 { border-color: rgba(38, 65, 60, 0.35) !important; }
+    .border-\[\#55868C\], .border-\[\#55868C\]\/20, .border-\[\#55868C\]\/25, .border-\[\#55868C\]\/30, .border-\[\#55868C\]\/40 { border-color: rgba(91, 127, 112, 0.35) !important; }
+    .from-\[\#7F636E\] { --tw-gradient-from: #8F6562 var(--tw-gradient-from-position) !important; }
+    .to-\[\#001F54\] { --tw-gradient-to: #26413C var(--tw-gradient-to-position) !important; }
+    .from-\[\#55868C\] { --tw-gradient-from: #5B7F70 var(--tw-gradient-from-position) !important; }
+    .to-\[\#7EA9AF\] { --tw-gradient-to: #87A896 var(--tw-gradient-to-position) !important; }
+
+    /* Gentle-on-the-Eyes Low-Glare Mode */
+    html[data-theme="gentle"] {
+      --fw-bg: #1E2422;
+      --fw-card: #262E2B;
+      --fw-surface: #2E3734;
+      --fw-border: #3B4743;
+      --fw-ink: #EAE5DC;
+      --fw-muted: #AEB8B2;
+      --fw-primary: #7FA394;
+      --fw-primary-dark: #151A18;
+      --fw-sage: #93B5A5;
+      --fw-sage-soft: #2D3834;
+      --fw-clay: #C59B95;
+      --fw-clay-soft: #382E2D;
+    }
+
+    html[data-theme="gentle"] .glass-card,
+    html[data-theme="gentle"] nav,
+    html[data-theme="gentle"] footer,
+    html[data-theme="gentle"] #mobileBottomNav {
+      background-color: #262E2B !important;
+      border-color: #3B4743 !important;
+      color: #EAE5DC !important;
+    }
+
+    html[data-theme="gentle"] .bg-white,
+    html[data-theme="gentle"] .bg-slate-50,
+    html[data-theme="gentle"] .bg-slate-50\/60,
+    html[data-theme="gentle"] .bg-slate-50\/70,
+    html[data-theme="gentle"] .bg-white\/95,
+    html[data-theme="gentle"] .bg-brand-soft,
+    html[data-theme="gentle"] .bg-\[\#EDF3EF\],
+    html[data-theme="gentle"] .bg-\[\#EFF5F6\],
+    html[data-theme="gentle"] .bg-\[\#EDF2F8\],
+    html[data-theme="gentle"] .bg-\[\#F6EFEA\],
+    html[data-theme="gentle"] .bg-\[\#F7F2F4\],
+    html[data-theme="gentle"] .bg-amber-50\/40,
+    html[data-theme="gentle"] .bg-emerald-50,
+    html[data-theme="gentle"] .bg-sky-50 {
+      background-color: #2C3532 !important;
+      border-color: #3E4A46 !important;
+      color: #EAE5DC !important;
+    }
+
+    html[data-theme="gentle"] .text-brand-ink,
+    html[data-theme="gentle"] .text-brand-slate,
+    html[data-theme="gentle"] .text-\[\#0A1128\],
+    html[data-theme="gentle"] .text-\[\#1F2B28\],
+    html[data-theme="gentle"] .text-\[\#35423E\],
+    html[data-theme="gentle"] h1,
+    html[data-theme="gentle"] h2,
+    html[data-theme="gentle"] h3,
+    html[data-theme="gentle"] h4 {
+      color: #EDE8DF !important;
+    }
+
+    html[data-theme="gentle"] .text-brand-accent,
+    html[data-theme="gentle"] .text-\[\#001F54\],
+    html[data-theme="gentle"] .text-\[\#26413C\],
+    html[data-theme="gentle"] .text-\[\#5B7F70\],
+    html[data-theme="gentle"] .text-\[\#55868C\] {
+      color: #A7C7B8 !important;
+    }
+
+    html[data-theme="gentle"] .text-brand-muted,
+    html[data-theme="gentle"] .text-slate-700,
+    html[data-theme="gentle"] .text-slate-800,
+    html[data-theme="gentle"] .text-slate-600,
+    html[data-theme="gentle"] .text-slate-500,
+    html[data-theme="gentle"] .text-\[\#5E6B66\],
+    html[data-theme="gentle"] .text-\[\#627282\] {
+      color: #BFC9C3 !important;
+    }
+
+    html[data-theme="gentle"] .hero-glow {
+      background: radial-gradient(circle at 50% 8%, rgba(127, 163, 148, 0.14) 0%, rgba(30, 36, 34, 0) 75%) !important;
+    }
+
+    html[data-theme="gentle"] input,
+    html[data-theme="gentle"] select,
+    html[data-theme="gentle"] textarea {
+      background-color: #1F2624 !important;
+      border-color: #465450 !important;
+      color: #F0ECE3 !important;
+    }
+
+    html[data-theme="gentle"] .bg-\[\#001F54\],
+    html[data-theme="gentle"] .bg-\[\#26413C\] {
+      background-color: #7FA394 !important;
+      color: #141B19 !important;
+    }
+
+    html[data-theme="gentle"] #onboardingPosterPrintable,
+    html[data-theme="gentle"] #onboardingPosterPrintable * {
+      color: #1F2B28 !important;
+    }
+    html[data-theme="gentle"] #onboardingPosterPrintable {
+      background-color: #FFFDF9 !important;
+    }
+
+    /* Sleek 1-page Letter print rules for Onboarding Poster */
+    @media print {
+      body.fw-print-poster * { visibility: hidden !important; }
+      body.fw-print-poster #onboardingPosterPrintable,
+      body.fw-print-poster #onboardingPosterPrintable * { visibility: visible !important; }
+      body.fw-print-poster #onboardingPosterPrintable {
+        position: fixed !important;
+        inset: 0 !important;
+        margin: 0 !important;
+        padding: 48px !important;
+        background: #FFFDF9 !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+    }
+
+    /* Subtle botanical pothos accent styling */
+    .pothos-accent {
+      pointer-events: none;
+      user-select: none;
+      opacity: 0.42;
+      transition: opacity 0.3s ease;
+    }
+    html[data-theme="gentle"] .pothos-accent { opacity: 0.3; }
   </style>
 </head>
 
@@ -230,6 +407,12 @@
       </div>
 
       <div class="flex items-center gap-2 sm:gap-3 text-gray-300 flex-shrink-0 text-[11px] sm:text-xs">
+        <button type="button" onclick="toggleGentleMode()" id="headerGentleBtn"
+          class="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-[10px] font-semibold border border-white/15 whitespace-nowrap"
+          title="Switch between Warm Daylight and Gentle Low-Glare Mode">
+          <i data-lucide="moon" id="gentleModeIcon" class="w-3 h-3"></i>
+          <span id="gentleModeLabel">Gentle Mode</span>
+        </button>
         <div class="hidden md:flex items-center space-x-1.5 whitespace-nowrap">
           <span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
           <span class="text-gray-300" id="liveHelpersStat"><strong>0</strong> on standby</span>
@@ -378,6 +561,10 @@
             class="hidden px-2 py-1.5 rounded-lg text-xs font-bold bg-rose-100 text-rose-700">Out</button>
         </div>
       </div>
+      <button onclick="toggleGentleMode(); toggleMobileMenu()" id="mobileGentleModeBtn"
+        class="w-full text-left px-3 py-2 rounded-lg text-xs font-semibold text-[#26413C] bg-[#EDF3EF] border border-[#5B7F70]/25 flex items-center gap-2 mb-1">
+        Switch to Gentle Low-Glare Mode
+      </button>
       <button onclick="openInstallAppModal(); toggleMobileMenu()"
         class="w-full text-left px-3 py-2 rounded-lg text-xs font-bold text-[#55868C] bg-[#EFF5F6] flex items-center gap-2 border border-[#55868C]/30 mb-1">
         <i data-lucide="smartphone" class="w-4 h-4"></i> Add FacultyWell to iPhone / Android
@@ -486,7 +673,7 @@
           <!-- LEFT COLUMN: REQUEST COMPOSER (lg:col-span-7) -->
           <div
             class="lg:col-span-7 glass-card rounded-3xl p-6 sm:p-8 shadow-xl shadow-blue-900/5 border border-slate-200">
-            <div class="flex items-center justify-between pb-5 border-b border-slate-100 mb-6">
+            <div class="flex items-center justify-between pb-5 border-b border-slate-100 mb-6 gap-2 flex-wrap">
               <div>
                 <h2 class="text-xl font-bold text-[#0A1128] flex items-center gap-2">
                   <i data-lucide="layers" class="w-5 h-5 text-[#001F54]"></i>
@@ -496,8 +683,14 @@
                   an option automatically deselects others).
                 </p>
               </div>
-              <span class="text-xs font-bold px-2.5 py-1 bg-[#EFF5F6] text-[#55868C] rounded-full border border-[#55868C]/30 whitespace-nowrap flex-shrink-0"
-                id="selectedOptionsCounter">1 selected</span>
+              <div class="flex items-center gap-2">
+                <button type="button" id="quickFiveMinCoverBtn" onclick="quickFiveMinCover()"
+                  class="hidden px-3 py-1.5 rounded-full text-xs font-bold bg-[#26413C] text-white hover:opacity-90 shadow-sm whitespace-nowrap">
+                  Need 5-Min Cover Now
+                </button>
+                <span class="text-xs font-bold px-2.5 py-1 bg-[#EFF5F6] text-[#55868C] rounded-full border border-[#55868C]/30 whitespace-nowrap flex-shrink-0"
+                  id="selectedOptionsCounter">1 selected</span>
+              </div>
             </div>
 
             <!-- CATEGORY PILLS / CARDS -->
@@ -1049,11 +1242,21 @@
             </div>
 
             <!-- Submit Availability -->
-            <button onclick="saveHelperAvailability()"
-              class="w-full py-3 rounded-xl bg-[#001F54] hover:bg-[#0A1128] text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2">
-              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-              <span>Publish My Availability Status</span>
-            </button>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <button onclick="saveHelperAvailability()"
+                class="flex-1 py-3 rounded-xl bg-[#001F54] hover:bg-[#0A1128] text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                <span>Publish Today&rsquo;s Availability</span>
+              </button>
+              <button type="button" onclick="saveMyDefaultAvailability()"
+                class="px-4 py-3 rounded-xl border border-[#55868C]/40 bg-[#EFF5F6] text-[#001F54] font-bold text-xs hover:bg-[#DCE7E9] transition-colors whitespace-nowrap">
+                Save as Weekly Default
+              </button>
+            </div>
+            <p class="text-[11px] text-[#627282] mt-2 flex items-center justify-between flex-wrap gap-1">
+              <span>Daily standby posts automatically reset overnight.</span>
+              <span>Bell Schedule: <strong id="activeBellBadge" class="text-[#001F54]">Regular Day</strong></span>
+            </p>
           </div>
 
           <!-- RIGHT: LIVE DIRECTORY OF HELPERS (lg:col-span-5) -->
@@ -1086,19 +1289,34 @@
     <!-- Guided Meditation, Ambient Soundscape, Somatic Stretches, Gratitude Wall -->
     <!-- ========================================================================= -->
     <section id="view-wellbeing" class="view-section hidden py-8 sm:py-12">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 relative">
+
+        <!-- Subtle Pothos Botanical Line-Art Accents (Top Corners Only) -->
+        <svg class="pothos-accent hidden sm:block absolute -top-2 left-2 w-28 h-36 text-[#5B7F70]" viewBox="0 0 120 150" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 0 C22 34, 34 62, 26 98 C22 118, 30 132, 38 144" />
+          <path d="M22 24 C8 16, 4 30, 18 38 C24 32, 26 28, 22 24 Z" fill="currentColor" fill-opacity="0.16" />
+          <path d="M28 50 C48 40, 56 54, 42 66 C34 62, 28 56, 28 50 Z" fill="currentColor" fill-opacity="0.18" />
+          <path d="M27 78 C10 70, 6 88, 22 96 C28 90, 30 82, 27 78 Z" fill="currentColor" fill-opacity="0.14" />
+          <path d="M28 112 C48 106, 54 122, 38 130 C32 124, 28 118, 28 112 Z" fill="currentColor" fill-opacity="0.16" />
+        </svg>
+        <svg class="pothos-accent hidden sm:block absolute -top-2 right-2 w-28 h-36 text-[#5B7F70] -scale-x-100" viewBox="0 0 120 150" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 0 C22 34, 34 62, 26 98 C22 118, 30 132, 38 144" />
+          <path d="M22 24 C8 16, 4 30, 18 38 C24 32, 26 28, 22 24 Z" fill="currentColor" fill-opacity="0.16" />
+          <path d="M28 50 C48 40, 56 54, 42 66 C34 62, 28 56, 28 50 Z" fill="currentColor" fill-opacity="0.18" />
+          <path d="M27 78 C10 70, 6 88, 22 96 C28 90, 30 82, 27 78 Z" fill="currentColor" fill-opacity="0.14" />
+          <path d="M28 112 C48 106, 54 122, 38 130 C32 124, 28 118, 28 112 Z" fill="currentColor" fill-opacity="0.16" />
+        </svg>
 
         <!-- Header -->
-        <div class="max-w-3xl mx-auto text-center space-y-3">
+        <div class="max-w-3xl mx-auto text-center space-y-3 relative">
           <div
-            class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200">
+            class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-[#EDF3EF] text-[#5B7F70] border border-[#5B7F70]/25">
             <i data-lucide="feather" class="w-3.5 h-3.5"></i>
-            <span>Classroom Mindfulness & Nervous System Resilience</span>
+            <span>Educator Mindfulness &amp; Nervous System Care</span>
           </div>
-          <h1 class="text-3xl sm:text-4xl font-extrabold text-brand-ink">Educator Wellbeing & Interactive Practices</h1>
+          <h1 class="text-3xl sm:text-4xl font-extrabold text-brand-ink">Educator Wellbeing &amp; Interactive Practices</h1>
           <p class="text-base text-brand-muted">
-            Ground yourself between class periods. Built-in interactive soundscapes, animated box breathing, and
-            micro-somatic resets grounded in Dr. Angela Adair's educational resilience research.
+            Ground yourself between periods. Gentle soundscapes, guided breathing, somatic resets, and confidential wellbeing check-ins grounded in Dr. Angela Adair&rsquo;s educational resilience research.
           </p>
         </div>
 
@@ -1311,6 +1529,36 @@
 
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="gratitudeNotesList">
             <!-- Dynamically populated via JS -->
+          </div>
+        </div>
+
+        <!-- PRIVATE PERMA PRE / POST SNAPSHOT & AFTER-INCIDENT SUPPORT -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="glass-card rounded-3xl p-6 sm:p-7 border border-slate-200 space-y-4">
+            <div class="flex items-start justify-between gap-2 flex-wrap">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-[#55868C]">Private Personal Baseline</span>
+                <h3 class="text-lg font-bold text-[#0A1128] mt-0.5">My Wellbeing Snapshot (PERMA)</h3>
+                <p class="text-[11px] text-[#627282]">Private to your account — administrators cannot see individual scores.</p>
+              </div>
+              <div class="flex gap-1.5">
+                <button type="button" onclick="openPermaModal('pre')" class="px-2.5 py-1.5 rounded-xl bg-[#EFF5F6] text-[#001F54] text-xs font-bold border border-[#55868C]/30">Pre Check-In</button>
+                <button type="button" onclick="openPermaModal('post')" class="px-2.5 py-1.5 rounded-xl bg-[#001F54] text-white text-xs font-bold">Post Check-In</button>
+              </div>
+            </div>
+            <div id="myPermaSnapshot" class="space-y-2"></div>
+          </div>
+
+          <div class="glass-card rounded-3xl p-6 sm:p-7 border border-slate-200 space-y-4">
+            <div class="flex items-start justify-between gap-2 flex-wrap">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-[#7F636E]">Care After Hard Moments</span>
+                <h3 class="text-lg font-bold text-[#0A1128] mt-0.5">Support &amp; Staff Assistance (EAP)</h3>
+                <p class="text-[11px] text-[#627282]">Confidential support after difficult incidents, drills, or heavy weeks.</p>
+              </div>
+              <button type="button" onclick="openRecoveryModal('Take two quiet minutes whenever a moment feels heavy.')" class="px-3 py-1.5 rounded-xl bg-[#F7F2F4] text-[#7F636E] text-xs font-bold border border-[#7F636E]/30">Open Reset Card</button>
+            </div>
+            <div id="wellbeingEapList" class="space-y-2"></div>
           </div>
         </div>
 
@@ -1541,15 +1789,14 @@
               </div>
             </div>
 
-            <!-- Auto-save notification banner -->
+            <!-- Auto-save & privacy assurance banner -->
             <div
-              class="no-print p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs text-emerald-800">
+              class="no-print p-3 rounded-xl bg-[#EDF3EF] border border-[#5B7F70]/30 flex items-center justify-between gap-2 text-xs text-[#26413C] flex-wrap">
               <span class="flex items-center gap-1.5 font-medium">
-                <i data-lucide="check-circle" class="w-4 h-4 text-emerald-600"></i>
-                <span>Goals automatically saved in this browser.</span>
+                <i data-lucide="lock" class="w-4 h-4 text-[#5B7F70] flex-shrink-0"></i>
+                <span><strong>Private to your account</strong> — school administrators cannot see your SMART goals, journal, or individual PERMA answers.</span>
               </span>
-              <button onclick="copySmartGoalsToClipboard()" class="font-bold underline hover:text-emerald-950">Copy
-                All</button>
+              <button onclick="copySmartGoalsToClipboard()" class="font-bold underline hover:opacity-80">Copy All</button>
             </div>
 
             <!-- Goal Cards Container -->
@@ -1575,8 +1822,8 @@
                   Unfiltered cognitive unburdening. Write freely without editing yourself before setting goals.
                 </p>
               </div>
-              <span class="text-[11px] font-bold px-2.5 py-1 bg-[#EFF5F6] text-[#55868C] rounded-full border border-[#55868C]/30 flex items-center gap-1">
-                <i data-lucide="lock" class="w-3 h-3"></i> Private to Browser
+              <span class="text-[11px] font-bold px-2.5 py-1 bg-[#EFF5F6] text-[#55868C] rounded-full border border-[#55868C]/30 flex items-center gap-1 whitespace-nowrap">
+                <i data-lucide="lock" class="w-3 h-3"></i> Private — Admins Cannot View
               </span>
             </div>
 
@@ -2006,6 +2253,65 @@
             <button type="button" onclick="adminAddLocation()" class="px-4 py-2 rounded-xl bg-[#001F54] text-white text-xs font-bold">Add</button>
           </div>
           <div id="adminRoomsList" class="flex flex-wrap gap-2 pt-2"></div>
+        </div>
+
+        <!-- Bell Schedule & School Onboarding Poster -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="glass-card rounded-3xl p-5 sm:p-6 border border-slate-200 space-y-3">
+            <h2 class="text-base font-bold text-[#0A1128] flex items-center gap-2">
+              <i data-lucide="clock" class="w-4 h-4 text-[#55868C]"></i>
+              Bell Schedule Preset
+            </h2>
+            <p class="text-xs text-[#627282]">Switch schedules for assemblies or early-release days.</p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="bell-preset-regular" onclick="setBellSchedulePreset('regular')" class="px-3 py-1.5 rounded-xl bg-[#001F54] text-white text-xs font-bold">Regular Day</button>
+              <button type="button" id="bell-preset-assembly" onclick="setBellSchedulePreset('assembly')" class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-semibold">Assembly</button>
+              <button type="button" id="bell-preset-early" onclick="setBellSchedulePreset('early')" class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-semibold">Early Release</button>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-3xl p-5 sm:p-6 border border-slate-200 space-y-3">
+            <h2 class="text-base font-bold text-[#0A1128] flex items-center gap-2">
+              <i data-lucide="qr-code" class="w-4 h-4 text-[#001F54]"></i>
+              Faculty Lounge Onboarding Poster
+            </h2>
+            <p class="text-xs text-[#627282]">Sleek 1-page printable flyer with your Join Code &amp; QR code (no clutter).</p>
+            <button type="button" onclick="openOnboardingPoster()" class="px-4 py-2 rounded-xl bg-[#001F54] text-white text-xs font-bold">Preview &amp; Print Poster</button>
+          </div>
+        </div>
+
+        <!-- Anonymized Impact Report (Google Docs Ready) & PERMA Snapshot -->
+        <div class="glass-card rounded-3xl p-5 sm:p-6 border border-slate-200 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-bold text-[#0A1128] flex items-center gap-2">
+                <i data-lucide="file-text" class="w-4 h-4 text-[#55868C]"></i>
+                Anonymized Campus Impact Report &amp; PERMA Summary
+              </h2>
+              <p class="text-xs text-[#627282]">Strictly aggregate data — no individual names, rooms, journals, or student info. Formats cleanly for Google Docs (no Excel/Sheets required).</p>
+            </div>
+            <div class="flex gap-2 flex-wrap">
+              <button type="button" onclick="openImpactReportGoogleDocs()" class="px-3.5 py-2 rounded-xl bg-[#001F54] text-white text-xs font-bold whitespace-nowrap">Copy for Google Docs</button>
+              <button type="button" onclick="printImpactReport()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-bold whitespace-nowrap">Print / PDF</button>
+            </div>
+          </div>
+          <div id="adminPermaAggregate"></div>
+        </div>
+
+        <!-- Staff Support & District EAP Settings -->
+        <div class="glass-card rounded-3xl p-5 sm:p-6 border border-slate-200 space-y-3">
+          <h2 class="text-base font-bold text-[#0A1128] flex items-center gap-2">
+            <i data-lucide="heart" class="w-4 h-4 text-[#7F636E]"></i>
+            District EAP &amp; Crisis Support Info
+          </h2>
+          <p class="text-xs text-[#627282]">Shown in the Wellbeing tab and After-Incident Recovery Card alongside 988 and Crisis Text Line.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input type="text" id="adminEapName" placeholder="Program Name (e.g. District EAP)" class="px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white">
+            <input type="text" id="adminEapPhone" placeholder="Phone Number" class="px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white">
+            <input type="text" id="adminEapUrl" placeholder="Portal Link (https://...)" class="px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white">
+            <input type="text" id="adminCounselorContact" placeholder="On-campus staff contact (optional)" class="px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white">
+          </div>
+          <button type="button" onclick="saveEapConfig()" class="px-4 py-2 rounded-xl bg-[#55868C] text-white text-xs font-bold">Save Support Info</button>
         </div>
 
         <!-- Audit Log -->
@@ -4627,6 +4933,16 @@
             <p class="text-[10px] text-[#627282]">Admin approves Lockdown Alert permissions.</p>
           </div>
         </label>
+        <div class="pt-3 border-t border-slate-200 space-y-2">
+          <p class="text-[11px] font-bold text-[#55868C] uppercase tracking-wider">Wellbeing &amp; Personal Privacy</p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="closeProfileModal(); openPermaModal('post')" class="px-3 py-1.5 rounded-xl bg-[#EFF5F6] text-[#001F54] text-xs font-bold border border-[#55868C]/30">Take Post Check-In</button>
+            <button type="button" onclick="exportMyPersonalData()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50">Export My Data (Google Docs)</button>
+            <button type="button" onclick="deleteMyPersonalData()" class="px-3 py-1.5 rounded-xl border border-rose-200 text-rose-700 text-xs font-bold hover:bg-rose-50">Delete My Private Data</button>
+          </div>
+          <p class="text-[10px] text-slate-500">Your SMART goals, Brain Dump journal, and individual PERMA responses are private to your account.</p>
+        </div>
+
         <div class="flex items-center justify-end gap-2 pt-2">
           <button type="button" onclick="closeProfileModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Cancel</button>
           <button type="submit" class="px-5 py-2 rounded-xl bg-[#001F54] text-white text-xs font-bold">Save Changes</button>
@@ -4709,6 +5025,22 @@
           </div>
           <button type="button" onclick="event.preventDefault(); testSoundTier('lockdown')" class="px-2 py-1 text-[10px] font-bold rounded-lg bg-rose-100 text-rose-800">Test</button>
         </label>
+
+        <!-- Quiet Hours Schedule -->
+        <div class="p-3 rounded-2xl border border-slate-200 space-y-2">
+          <label class="flex items-center justify-between gap-2 cursor-pointer">
+            <span class="text-xs font-bold text-[#0A1128]">Quiet Hours (Mute Standard Chimes)</span>
+            <input type="checkbox" id="quietHoursEnabled" onchange="saveQuietHoursPrefs()" checked class="w-4 h-4 rounded text-[#001F54]">
+          </label>
+          <div class="grid grid-cols-2 gap-2 text-[11px]">
+            <label class="space-y-0.5"><span class="text-slate-500">Starts</span><input type="time" id="quietHoursStart" value="16:30" onchange="saveQuietHoursPrefs()" class="w-full px-2 py-1 rounded-lg border border-slate-300 bg-white"></label>
+            <label class="space-y-0.5"><span class="text-slate-500">Ends</span><input type="time" id="quietHoursEnd" value="07:00" onchange="saveQuietHoursPrefs()" class="w-full px-2 py-1 rounded-lg border border-slate-300 bg-white"></label>
+          </div>
+          <div class="flex flex-wrap gap-3 text-[11px] text-slate-600 pt-0.5">
+            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="quietHoursWeekends" onchange="saveQuietHoursPrefs()" checked class="w-3.5 h-3.5"> Weekends</label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="quietAllowUrgent" onchange="saveQuietHoursPrefs()" checked class="w-3.5 h-3.5"> Urgent breaks through</label>
+          </div>
+        </div>
       </div>
 
       <p class="text-[10px] text-slate-500 bg-[#EFF5F6] border border-[#55868C]/20 rounded-xl p-2.5 leading-snug">
@@ -4722,10 +5054,104 @@
     </div>
   </div>
 
+  <!-- ========================================================================= -->
+  <!-- MODAL: PERMA PRE / POST WELLBEING ASSESSMENT (10 Likert Items)            -->
+  <!-- ========================================================================= -->
+  <div id="permaModal" class="hidden fixed inset-0 z-50 bg-brand-ink/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="glass-card bg-white rounded-3xl max-w-xl w-full p-5 sm:p-7 shadow-2xl border border-slate-200 space-y-4 my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex items-start justify-between pb-2.5 border-b border-slate-100">
+        <div>
+          <h3 id="permaModalTitle" class="text-lg font-bold text-[#0A1128]">Quick Pre-Use Wellbeing Snapshot</h3>
+          <p id="permaModalSubtitle" class="text-[11px] text-[#627282] mt-0.5">Takes about 60 seconds. Private to your account.</p>
+        </div>
+        <button onclick="closePermaModal()" class="text-slate-400 hover:text-slate-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="permaQuestionsContainer" class="space-y-2.5"></div>
+      <div class="flex items-center justify-between gap-3 pt-2 border-t border-slate-100">
+        <span id="permaProgressCount" class="text-xs font-semibold text-[#55868C]">0 / 10 answered</span>
+        <div class="flex gap-2">
+          <button type="button" onclick="closePermaModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Skip for Now</button>
+          <button type="button" onclick="submitPermaAssessment()" class="px-5 py-2 rounded-xl bg-[#001F54] text-white text-xs font-bold">Save Snapshot</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: AFTER-INCIDENT RECOVERY CARD                                       -->
+  <!-- ========================================================================= -->
+  <div id="recoveryModal" class="hidden fixed inset-0 z-50 bg-brand-ink/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="glass-card bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-4 my-auto">
+      <div class="flex items-start justify-between">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-[#55868C]">Post-Incident Care</span>
+          <h3 class="text-lg font-bold text-[#0A1128]">Pause &amp; Reset</h3>
+        </div>
+        <button onclick="closeRecoveryModal()" class="text-slate-400 hover:text-slate-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p id="recoveryReasonLabel" class="text-xs text-[#627282] leading-relaxed"></p>
+      <div class="p-4 rounded-2xl bg-[#EFF5F6] border border-[#55868C]/25 text-center space-y-1">
+        <p class="text-xs font-bold text-[#001F54]">One Quiet Grounding Breath</p>
+        <p class="text-[11px] text-[#5E6B66]">Inhale slowly for 4 &bull; Hold for 4 &bull; Exhale slowly for 6</p>
+      </div>
+      <div class="flex flex-col gap-2">
+        <button type="button" onclick="recoveryRequestReset()" class="w-full py-2.5 rounded-xl bg-[#001F54] text-white text-xs font-bold">Request 5–10 Min Coverage to Decompress</button>
+        <button type="button" onclick="closeRecoveryModal(); navigateTo('wellbeing')" class="w-full py-2 rounded-xl border border-[#55868C]/35 bg-white text-[#001F54] text-xs font-bold">Open Guided Breathing &amp; Soundscapes</button>
+      </div>
+      <div id="recoveryEapList" class="space-y-2 pt-2 border-t border-slate-100"></div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: SLEEK PRINTABLE FACULTY LOUNGE ONBOARDING POSTER (No Fluff/Clipart)-->
+  <!-- ========================================================================= -->
+  <div id="onboardingPosterModal" class="hidden fixed inset-0 z-50 bg-brand-ink/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-[#FFFDF9] rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
+      <div class="flex items-center justify-between no-print">
+        <span class="text-xs font-bold text-[#5E6B66]">Faculty Lounge Flyer Preview (1 Letter Page)</span>
+        <div class="flex gap-2">
+          <button type="button" onclick="printOnboardingPoster()" class="px-3.5 py-1.5 rounded-xl bg-[#001F54] text-white text-xs font-bold">Print / Save PDF</button>
+          <button type="button" onclick="closeOnboardingPoster()" class="text-slate-400 hover:text-slate-700 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+      </div>
+
+      <div id="onboardingPosterPrintable" class="border border-[#DCE2DC] rounded-2xl p-8 bg-[#FFFDF9] text-[#1F2B28] space-y-7 text-center">
+        <div class="flex flex-col items-center space-y-2">
+          <img src="icon-192.png" alt="FacultyWell" class="w-12 h-12 rounded-2xl border border-[#DCE2DC]">
+          <h2 class="text-3xl font-extrabold tracking-tight text-[#1F2B28]">FacultyWell</h2>
+          <p class="text-xs uppercase tracking-[0.2em] text-[#5B7F70] font-bold" id="posterSchoolName">Campus Name</p>
+        </div>
+
+        <p class="text-sm text-[#5E6B66] max-w-xs mx-auto leading-relaxed">
+          Quick classroom coverage, peer support, and calm resets — right from your phone.
+        </p>
+
+        <div class="flex flex-col items-center space-y-2">
+          <div id="posterQrContainer" class="p-3 bg-white rounded-2xl border border-[#DCE2DC] inline-block"></div>
+          <p id="posterUrlText" class="text-[11px] font-mono text-[#5E6B66]"></p>
+        </div>
+
+        <div class="py-3 px-5 rounded-2xl bg-[#EDF3EF] border border-[#5B7F70]/30 inline-block">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-[#5B7F70]">School Join Code</p>
+          <p id="posterJoinCode" class="text-2xl font-mono font-black tracking-wider text-[#26413C] mt-0.5">----</p>
+        </div>
+
+        <div class="text-left max-w-sm mx-auto space-y-2.5 text-xs text-[#35423E] pt-3 border-t border-[#DCE2DC]">
+          <p><strong>1. Scan &amp; Install:</strong> Open the link on iPhone (Safari &rarr; Share &rarr; <em>Add to Home Screen</em>) or Android (Chrome &rarr; <em>Install App</em>).</p>
+          <p><strong>2. Join Your School:</strong> Sign in, enter the Join Code above, and add your position and room number.</p>
+          <p><strong>3. Enable Alerts:</strong> Tap the Bell icon to turn on push notifications and alert chimes.</p>
+        </div>
+
+        <p class="text-[10px] text-[#5E6B66]">Private &amp; secure. Do not enter student names in requests. Supplemental to official school safety procedures.</p>
+      </div>
+    </div>
+  </div>
+
   <!-- Firebase config & FacultyWell Platform Engine -->
   <script src="firebase-config.js"></script>
   <script src="fw-platform.js"></script>
   <script src="fw-firebase.js"></script>
+  <script src="fw-wellness.js"></script>
 </body>
 
 </html>

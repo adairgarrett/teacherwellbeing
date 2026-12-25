@@ -1,10 +1,11 @@
-const CACHE_NAME = 'facultywell-cache-v3';
+const CACHE_NAME = 'facultywell-cache-v4';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './firebase-config.js',
   './fw-platform.js',
   './fw-firebase.js',
+  './fw-wellness.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',

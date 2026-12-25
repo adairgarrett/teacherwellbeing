@@ -1,0 +1,1019 @@
+/* =========================================================================
+ * FacultyWell Wellness & Experience Engine (fw-wellness.js)
+ * - PERMA Pre / Post Likert Assessment (10 plain-language items, N>=5 privacy)
+ * - After-Incident Recovery Card + District EAP / 988 Support Directory
+ * - Google Docs-ready Anonymized Impact Report (zero Microsoft/Sheets needed)
+ * - 1-Tap "Need 5-Min Cover Now" + 5-sec Undo + Cancel My Request
+ * - Helper ETA Chips ("1 min away", "2-3 min away", "Bringing supplies", etc.)
+ * - Auto-Escalation Safety Net (60s urgent / 3m standard)
+ * - Bell Schedule Presets + Default Weekly Availability + End-of-Day Expiry
+ * - Sleek Printable Faculty Lounge Onboarding Poster (with scannable QR code)
+ * - Quiet Hours Schedule (auto-mutes standard chimes outside school hours)
+ * - Gentle-on-the-Eyes Low-Glare Mode
+ * - Personal Data Export (Google Docs-ready) & Delete Controls
+ * ========================================================================= */
+(function () {
+  'use strict';
+
+  const THEME_KEY = 'fw_v3_theme';
+  const QUIET_KEY = 'fw_v3_quiet_hours';
+  const DEFAULT_AVAIL_KEY = 'fw_v3_default_avail_slots';
+  const PERMA_KEY = 'fw_v3_perma_responses'; // { [schoolId]: [ { uidHash, email, phase, scores, domainMeans, totalMean, createdAt } ] }
+  const EAP_KEY = 'fw_v3_eap_config';
+  const BELL_KEY = 'fw_v3_bell_schedule';
+  const METRICS_KEY = 'fw_v3_metrics'; // response times & fulfilled counts
+
+  const ESCALATE_URGENT_MS = 60 * 1000;
+  const ESCALATE_STANDARD_MS = 3 * 60 * 1000;
+
+  // 10-item plain-language educator survey inspired by Seligman's PERMA framework
+  // 5-point balanced Likert scale, single-concept statements, non-clinical.
+  const PERMA_ITEMS = [
+    { id: 'P1', domain: 'P', domainName: 'Positive Emotion', text: 'During a typical school week, I experience moments of calm or joy at work.' },
+    { id: 'P2', domain: 'P', domainName: 'Positive Emotion', text: 'I generally feel hopeful about how this school year is going.' },
+    { id: 'E1', domain: 'E', domainName: 'Engagement', text: 'I feel focused and absorbed during meaningful parts of my work.' },
+    { id: 'E2', domain: 'E', domainName: 'Engagement', text: 'I can reset my focus after a demanding part of the day.' },
+    { id: 'R1', domain: 'R', domainName: 'Relationships', text: 'I feel comfortable asking a colleague for quick help when I need a break.' },
+    { id: 'R2', domain: 'R', domainName: 'Relationships', text: 'I feel supported by the people I work with at this school.' },
+    { id: 'M1', domain: 'M', domainName: 'Meaning', text: 'The work I do here feels meaningful and worthwhile.' },
+    { id: 'M2', domain: 'M', domainName: 'Meaning', text: 'My daily work aligns with why I chose to work in education.' },
+    { id: 'A1', domain: 'A', domainName: 'Accomplishment', text: 'I feel a sense of progress toward goals that matter to me.' },
+    { id: 'A2', domain: 'A', domainName: 'Accomplishment', text: 'I am able to keep realistic boundaries that help me do my job well.' }
+  ];
+
+  const LIKERT_OPTIONS = [
+    { val: 1, label: 'Strongly Disagree' },
+    { val: 2, label: 'Disagree' },
+    { val: 3, label: 'Neutral' },
+    { val: 4, label: 'Agree' },
+    { val: 5, label: 'Strongly Agree' }
+  ];
+
+  const BELL_PRESETS = {
+    regular: {
+      name: 'Regular Day',
+      periods: [
+        'Period 1 (8:15–9:05)',
+        'Period 2 (9:10–10:00)',
+        'Period 3 (10:05–10:55)',
+        'Period 4 (11:00–11:50)',
+        'Lunch (11:55–12:35)',
+        'Period 5 (12:40–1:30)',
+        'Period 6 (1:35–2:25)',
+        'Period 7 (2:30–3:20)',
+        'After School (3:20–4:00)'
+      ]
+    },
+    assembly: {
+      name: 'Assembly Schedule',
+      periods: [
+        'Period 1 (8:15–8:55)',
+        'Period 2 (9:00–9:40)',
+        'Assembly (9:45–10:30)',
+        'Period 3 (10:35–11:15)',
+        'Period 4 (11:20–12:00)',
+        'Lunch (12:05–12:40)',
+        'Period 5 (12:45–1:25)',
+        'Period 6 (1:30–2:10)',
+        'Period 7 (2:15–3:00)'
+      ]
+    },
+    early: {
+      name: 'Early Release',
+      periods: [
+        'Period 1 (8:15–8:45)',
+        'Period 2 (8:50–9:20)',
+        'Period 3 (9:25–9:55)',
+        'Period 4 (10:00–10:30)',
+        'Period 5 (10:35–11:05)',
+        'Period 6 (11:10–11:40)',
+        'Period 7 (11:45–12:15)',
+        'Dismissal / Lunch (12:15–12:45)'
+      ]
+    }
+  };
+
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function readJson(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (e) { return fallback; }
+  }
+
+  function writeJson(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { }
+  }
+
+  function fwRef() { return window.fwPlatform; }
+
+  // =========================================================================
+  // 1. GENTLE-ON-THE-EYES MODE (Low-glare warm moss-slate theme)
+  // =========================================================================
+  function applyTheme(theme) {
+    const isGentle = theme === 'gentle';
+    document.documentElement.setAttribute('data-theme', isGentle ? 'gentle' : 'warm');
+    localStorage.setItem(THEME_KEY, isGentle ? 'gentle' : 'warm');
+
+    const icon = document.getElementById('gentleModeIcon');
+    const lbl = document.getElementById('gentleModeLabel');
+    const mobileBtn = document.getElementById('mobileGentleModeBtn');
+    if (icon) icon.setAttribute('data-lucide', isGentle ? 'sun' : 'moon');
+    if (lbl) lbl.textContent = isGentle ? 'Warm Light' : 'Gentle Mode';
+    if (mobileBtn) mobileBtn.textContent = isGentle ? 'Switch to Warm Light Mode' : 'Switch to Gentle Low-Glare Mode';
+    if (window.lucide) lucide.createIcons();
+  }
+
+  window.toggleGentleMode = function () {
+    const cur = document.documentElement.getAttribute('data-theme');
+    const next = cur === 'gentle' ? 'warm' : 'gentle';
+    applyTheme(next);
+    if (window.showToast) {
+      window.showToast(next === 'gentle' ? 'Gentle low-glare mode on.' : 'Warm daylight mode on.', 'info');
+    }
+  };
+
+  // =========================================================================
+  // 2. QUIET HOURS SCHEDULE (Auto-mutes standard chimes outside school hours)
+  // =========================================================================
+  function getQuietHours() {
+    return readJson(QUIET_KEY, {
+      enabled: true,
+      start: '16:30',
+      end: '07:00',
+      weekends: true,
+      allowUrgentThrough: true,
+      allowLockdownThrough: true
+    });
+  }
+
+  window.isWithinQuietHours = function (alertLevel) {
+    const q = getQuietHours();
+    if (!q.enabled) return false;
+    if (alertLevel === 'lockdown' && q.allowLockdownThrough) return false;
+    if (alertLevel === 'urgent' && q.allowUrgentThrough) return false;
+
+    const now = new Date();
+    const day = now.getDay();
+    if (q.weekends && (day === 0 || day === 6)) return true;
+
+    const curMins = now.getHours() * 60 + now.getMinutes();
+    const [sh, sm] = String(q.start || '16:30').split(':').map(Number);
+    const [eh, em] = String(q.end || '07:00').split(':').map(Number);
+    const startMins = (sh || 0) * 60 + (sm || 0);
+    const endMins = (eh || 0) * 60 + (em || 0);
+
+    if (startMins <= endMins) return curMins >= startMins && curMins < endMins;
+    return curMins >= startMins || curMins < endMins;
+  };
+
+  window.saveQuietHoursPrefs = function () {
+    const q = {
+      enabled: Boolean(document.getElementById('quietHoursEnabled') && document.getElementById('quietHoursEnabled').checked),
+      start: (document.getElementById('quietHoursStart') && document.getElementById('quietHoursStart').value) || '16:30',
+      end: (document.getElementById('quietHoursEnd') && document.getElementById('quietHoursEnd').value) || '07:00',
+      weekends: Boolean(document.getElementById('quietHoursWeekends') && document.getElementById('quietHoursWeekends').checked),
+      allowUrgentThrough: Boolean(document.getElementById('quietAllowUrgent') && document.getElementById('quietAllowUrgent').checked),
+      allowLockdownThrough: true
+    };
+    writeJson(QUIET_KEY, q);
+    if (window.showToast) window.showToast('Quiet hours saved.', 'info');
+  };
+
+  function hydrateQuietHoursUI() {
+    const q = getQuietHours();
+    const en = document.getElementById('quietHoursEnabled');
+    const st = document.getElementById('quietHoursStart');
+    const ed = document.getElementById('quietHoursEnd');
+    const wk = document.getElementById('quietHoursWeekends');
+    const ur = document.getElementById('quietAllowUrgent');
+    if (en) en.checked = Boolean(q.enabled);
+    if (st) st.value = q.start || '16:30';
+    if (ed) ed.value = q.end || '07:00';
+    if (wk) wk.checked = Boolean(q.weekends);
+    if (ur) ur.checked = Boolean(q.allowUrgentThrough);
+  }
+
+  // Wrap fwAudio sound methods to respect Quiet Hours gracefully
+  function patchAudioForQuietHours() {
+    if (!window.fwAudio || window.fwAudio._quietPatched) return;
+    window.fwAudio._quietPatched = true;
+    const origStd = window.fwAudio.playStandardChime.bind(window.fwAudio);
+    const origUrg = window.fwAudio.playUrgentAlert.bind(window.fwAudio);
+    window.fwAudio.playStandardChime = function (force) {
+      if (!force && window.isWithinQuietHours('standard')) return;
+      return origStd(force);
+    };
+    window.fwAudio.playUrgentAlert = function (force) {
+      if (!force && window.isWithinQuietHours('urgent')) return;
+      return origUrg(force);
+    };
+  }
+
+  // =========================================================================
+  // 3. PERMA PRE / POST ASSESSMENT (Survey-design standard, N>=5 anonymity)
+  // =========================================================================
+  let currentPermaPhase = 'pre';
+  let currentPermaAnswers = {};
+
+  function getSchoolPermaList() {
+    const fw = fwRef();
+    const all = readJson(PERMA_KEY, {});
+    return all[fw ? fw.getSchoolId() : 'default'] || [];
+  }
+
+  function savePermaEntry(entry) {
+    const fw = fwRef();
+    const sid = fw ? fw.getSchoolId() : 'default';
+    const all = readJson(PERMA_KEY, {});
+    if (!all[sid]) all[sid] = [];
+    // Keep latest entry per user+phase for clean pre/post pairing
+    all[sid] = all[sid].filter((e) => !(e.email === entry.email && e.phase === entry.phase));
+    all[sid].push(entry);
+    writeJson(PERMA_KEY, all);
+  }
+
+  window.openPermaModal = function (phase) {
+    currentPermaPhase = phase === 'post' ? 'post' : 'pre';
+    currentPermaAnswers = {};
+
+    const title = document.getElementById('permaModalTitle');
+    const sub = document.getElementById('permaModalSubtitle');
+    if (title) title.textContent = currentPermaPhase === 'post' ? 'Post-Use Wellbeing Check-In' : 'Quick Pre-Use Wellbeing Snapshot';
+    if (sub) sub.textContent = currentPermaPhase === 'post'
+      ? 'Compare how you feel now after using FacultyWell. Private to your account.'
+      : 'Takes about 60 seconds. Private to your account — admins see school totals only once 5+ staff respond.';
+
+    const body = document.getElementById('permaQuestionsContainer');
+    if (body) {
+      body.innerHTML = PERMA_ITEMS.map((item, idx) => `
+        <div class="p-3 rounded-2xl bg-white border border-slate-200 space-y-2">
+          <p class="text-xs font-bold text-[#0A1128] leading-snug">
+            <span class="text-[#55868C] mr-1">${idx + 1}.</span>${esc(item.text)}
+          </p>
+          <div class="grid grid-cols-5 gap-1">
+            ${LIKERT_OPTIONS.map((opt) => `
+              <button type="button" data-q="${item.id}" data-val="${opt.val}" onclick="selectPermaAnswer('${item.id}', ${opt.val}, this)"
+                class="perma-likert-btn py-1.5 px-1 rounded-xl border border-slate-200 bg-slate-50 text-[10px] font-semibold text-slate-600 hover:bg-[#EFF5F6] transition-colors text-center leading-tight">
+                <span class="block text-xs font-extrabold text-[#0A1128]">${opt.val}</span>
+                <span class="hidden sm:block text-[9px] leading-tight mt-0.5">${esc(opt.label.replace('Strongly ', 'Str. '))}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    const modal = document.getElementById('permaModal');
+    if (modal) modal.classList.remove('hidden');
+    if (window.lucide) lucide.createIcons();
+  };
+
+  window.closePermaModal = function () {
+    const modal = document.getElementById('permaModal');
+    if (modal) modal.classList.add('hidden');
+  };
+
+  window.selectPermaAnswer = function (qId, val, btn) {
+    currentPermaAnswers[qId] = val;
+    const group = btn.parentElement;
+    if (group) {
+      group.querySelectorAll('.perma-likert-btn').forEach((b) => {
+        b.classList.remove('bg-[#001F54]', 'text-white', 'border-[#001F54]');
+        b.classList.add('bg-slate-50', 'text-slate-600', 'border-slate-200');
+        const num = b.querySelector('span');
+        if (num) num.classList.add('text-[#0A1128]');
+      });
+    }
+    btn.classList.remove('bg-slate-50', 'text-slate-600', 'border-slate-200');
+    btn.classList.add('bg-[#001F54]', 'text-white', 'border-[#001F54]');
+    const num = btn.querySelector('span');
+    if (num) num.classList.remove('text-[#0A1128]');
+
+    const countEl = document.getElementById('permaProgressCount');
+    if (countEl) countEl.textContent = `${Object.keys(currentPermaAnswers).length} / ${PERMA_ITEMS.length} answered`;
+  };
+
+  function computeDomainMeans(scores) {
+    const domains = ['P', 'E', 'R', 'M', 'A'];
+    const means = {};
+    let total = 0;
+    let totalCount = 0;
+    domains.forEach((d) => {
+      const vals = PERMA_ITEMS.filter((i) => i.domain === d).map((i) => Number(scores[i.id] || 0)).filter(Boolean);
+      means[d] = vals.length ? Number((vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2)) : 0;
+      total += vals.reduce((a, b) => a + b, 0);
+      totalCount += vals.length;
+    });
+    return { domainMeans: means, totalMean: totalCount ? Number((total / totalCount).toFixed(2)) : 0 };
+  }
+
+  window.submitPermaAssessment = function () {
+    const missing = PERMA_ITEMS.filter((i) => !currentPermaAnswers[i.id]);
+    if (missing.length > 0) {
+      if (window.showToast) window.showToast(`Please answer all ${PERMA_ITEMS.length} questions (${missing.length} left).`, 'error');
+      return;
+    }
+    const fw = fwRef();
+    const m = fw && fw.getMember();
+    const email = m ? m.email.toLowerCase() : '__guest__';
+    const { domainMeans, totalMean } = computeDomainMeans(currentPermaAnswers);
+    savePermaEntry({
+      email,
+      phase: currentPermaPhase,
+      scores: { ...currentPermaAnswers },
+      domainMeans,
+      totalMean,
+      createdAt: Date.now()
+    });
+    window.closePermaModal();
+    renderPermaSnapshot();
+    renderAdminPermaSummary();
+    if (window.showToast) window.showToast(`${currentPermaPhase === 'post' ? 'Post' : 'Pre'}-assessment saved privately!`, 'success');
+  };
+
+  function renderPermaSnapshot() {
+    const el = document.getElementById('myPermaSnapshot');
+    if (!el) return;
+    const fw = fwRef();
+    const m = fw && fw.getMember();
+    const email = m ? m.email.toLowerCase() : '__guest__';
+    const entries = getSchoolPermaList().filter((e) => e.email === email);
+    const pre = entries.find((e) => e.phase === 'pre');
+    const post = entries.find((e) => e.phase === 'post');
+
+    const names = { P: 'Positive Emotion', E: 'Engagement', R: 'Relationships', M: 'Meaning', A: 'Accomplishment' };
+    if (!pre && !post) {
+      el.innerHTML = `<p class="text-xs text-slate-500">No wellbeing snapshot saved yet. Take the 60-second Pre-Assessment to establish your personal baseline.</p>`;
+      return;
+    }
+    const rows = ['P', 'E', 'R', 'M', 'A'].map((d) => {
+      const pVal = pre ? pre.domainMeans[d] : null;
+      const qVal = post ? post.domainMeans[d] : null;
+      const delta = pVal != null && qVal != null ? (qVal - pVal) : null;
+      return `
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-bold text-[#0A1128]">${names[d]}</span>
+            <span class="text-[#55868C] font-semibold">
+              ${pVal != null ? `Pre: ${pVal.toFixed(1)}` : ''}${pVal != null && qVal != null ? ' • ' : ''}${qVal != null ? `Post: ${qVal.toFixed(1)}` : ''}
+              ${delta != null ? `<span class="ml-1 font-bold ${delta >= 0 ? 'text-emerald-700' : 'text-rose-700'}">(${delta >= 0 ? '+' : ''}${delta.toFixed(1)})</span>` : ''}
+            </span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden flex">
+            <div class="h-full bg-[#55868C]" style="width: ${((qVal != null ? qVal : pVal) / 5) * 100}%"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+    el.innerHTML = `
+      <div class="space-y-2.5">${rows}</div>
+      <p class="text-[11px] text-slate-500 pt-2 border-t border-slate-100">
+        Overall (1–5): ${pre ? `<strong>Pre ${pre.totalMean.toFixed(2)}</strong>` : ''}${pre && post ? ' &rarr; ' : ''}${post ? `<strong>Post ${post.totalMean.toFixed(2)}</strong>` : ''}.
+        <em>Personal reflection snapshot inspired by Seligman&rsquo;s PERMA framework (not a clinical diagnosis).</em>
+      </p>
+    `;
+  }
+
+  function computeAggregatePerma() {
+    const entries = getSchoolPermaList();
+    const preList = entries.filter((e) => e.phase === 'pre');
+    const postList = entries.filter((e) => e.phase === 'post');
+    function avg(list, keyFn) {
+      if (!list.length) return null;
+      return Number((list.reduce((s, x) => s + keyFn(x), 0) / list.length).toFixed(2));
+    }
+    const domains = ['P', 'E', 'R', 'M', 'A'];
+    const summary = { preCount: preList.length, postCount: postList.length, domains: {} };
+    if (preList.length >= 5) summary.preOverall = avg(preList, (x) => x.totalMean);
+    if (postList.length >= 5) summary.postOverall = avg(postList, (x) => x.totalMean);
+    domains.forEach((d) => {
+      summary.domains[d] = {
+        pre: preList.length >= 5 ? avg(preList, (x) => x.domainMeans[d]) : null,
+        post: postList.length >= 5 ? avg(postList, (x) => x.domainMeans[d]) : null
+      };
+    });
+    return summary;
+  }
+
+  function renderAdminPermaSummary() {
+    const el = document.getElementById('adminPermaAggregate');
+    if (!el) return;
+    const agg = computeAggregatePerma();
+    if (agg.preCount < 5 && agg.postCount < 5) {
+      el.innerHTML = `<p class="text-xs text-slate-500">Collecting anonymous responses — school-wide averages unlock at <strong>5 respondents</strong> to protect privacy (currently ${agg.preCount} pre, ${agg.postCount} post).</p>`;
+      return;
+    }
+    const labels = { P: 'Positive Emotion', E: 'Engagement', R: 'Relationships', M: 'Meaning', A: 'Accomplishment' };
+    el.innerHTML = `
+      <p class="text-xs text-slate-600 mb-2"><strong>Aggregate Responses:</strong> ${agg.preCount} Pre &nbsp;|&nbsp; ${agg.postCount} Post</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+        ${['P', 'E', 'R', 'M', 'A'].map((d) => {
+          const item = agg.domains[d];
+          return `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between"><span>${labels[d]}</span><span class="font-bold text-[#001F54]">${item.pre != null ? 'Pre ' + item.pre : '—'} / ${item.post != null ? 'Post ' + item.post : '—'}</span></div>`;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 4. AFTER-INCIDENT RECOVERY CARD + DISTRICT EAP / 988 RESOURCES
+  // =========================================================================
+  function getEapConfig() {
+    const fw = fwRef();
+    const all = readJson(EAP_KEY, {});
+    return all[fw ? fw.getSchoolId() : 'default'] || {
+      name: 'District Employee Assistance Program (EAP)',
+      phone: '',
+      url: '',
+      counselorContact: ''
+    };
+  }
+
+  window.saveEapConfig = function () {
+    const fw = fwRef();
+    if (!fw || !fw.isAdmin()) return;
+    const all = readJson(EAP_KEY, {});
+    all[fw.getSchoolId()] = {
+      name: (document.getElementById('adminEapName').value || '').trim() || 'District EAP',
+      phone: (document.getElementById('adminEapPhone').value || '').trim(),
+      url: (document.getElementById('adminEapUrl').value || '').trim(),
+      counselorContact: (document.getElementById('adminCounselorContact').value || '').trim()
+    };
+    writeJson(EAP_KEY, all);
+    renderEapResources();
+    if (window.showToast) window.showToast('Staff support & EAP info saved.', 'success');
+  };
+
+  function renderEapResources() {
+    const eap = getEapConfig();
+    const targets = [document.getElementById('wellbeingEapList'), document.getElementById('recoveryEapList')];
+    const html = `
+      <div class="p-3 rounded-xl bg-[#EFF5F6] border border-[#55868C]/25 text-xs space-y-1">
+        <p class="font-bold text-[#0A1128]">${esc(eap.name)}</p>
+        ${eap.phone ? `<p class="text-[#001F54]">Phone: <strong>${esc(eap.phone)}</strong></p>` : '<p class="text-slate-500">Admin can add your district EAP phone &amp; portal in the Admin Panel.</p>'}
+        ${eap.url ? `<a href="${esc(eap.url)}" target="_blank" rel="noopener noreferrer" class="text-[#55868C] font-bold underline">Open EAP Portal</a>` : ''}
+        ${eap.counselorContact ? `<p class="text-slate-600">School Contact: ${esc(eap.counselorContact)}</p>` : ''}
+      </div>
+      <div class="p-3 rounded-xl bg-white border border-slate-200 text-xs space-y-1">
+        <p class="font-bold text-[#0A1128]">Confidential 24/7 Crisis Support</p>
+        <p class="text-slate-600"><strong>988</strong> — Call or text 988 (Suicide &amp; Crisis Lifeline)</p>
+        <p class="text-slate-600"><strong>741741</strong> — Text HOME to 741741 (Crisis Text Line)</p>
+      </div>
+    `;
+    targets.forEach((t) => { if (t) t.innerHTML = html; });
+
+    const nm = document.getElementById('adminEapName');
+    const ph = document.getElementById('adminEapPhone');
+    const ur = document.getElementById('adminEapUrl');
+    const cc = document.getElementById('adminCounselorContact');
+    if (nm) nm.value = eap.name || '';
+    if (ph) ph.value = eap.phone || '';
+    if (ur) ur.value = eap.url || '';
+    if (cc) cc.value = eap.counselorContact || '';
+  }
+
+  window.openRecoveryModal = function (reason) {
+    const lbl = document.getElementById('recoveryReasonLabel');
+    if (lbl) lbl.textContent = reason || 'Take two quiet minutes to steady yourself after an intense moment.';
+    renderEapResources();
+    const modal = document.getElementById('recoveryModal');
+    if (modal) modal.classList.remove('hidden');
+    if (window.lucide) lucide.createIcons();
+  };
+
+  window.closeRecoveryModal = function () {
+    const modal = document.getElementById('recoveryModal');
+    if (modal) modal.classList.add('hidden');
+  };
+
+  window.recoveryRequestReset = function () {
+    window.closeRecoveryModal();
+    window.navigateTo('request-help');
+    if (window.toggleRequestOption) window.toggleRequestOption('mindful-reset');
+  };
+
+  // =========================================================================
+  // 5. BELL SCHEDULE PRESETS + DEFAULT WEEKLY AVAILABILITY + AUTO-EXPIRY
+  // =========================================================================
+  function getBellConfig() {
+    const fw = fwRef();
+    const all = readJson(BELL_KEY, {});
+    return all[fw ? fw.getSchoolId() : 'default'] || { activePreset: 'regular', customName: 'Regular Day', periods: BELL_PRESETS.regular.periods };
+  }
+
+  window.setBellSchedulePreset = function (presetKey) {
+    const fw = fwRef();
+    if (!fw || !fw.isAdmin()) return;
+    const preset = BELL_PRESETS[presetKey];
+    if (!preset) return;
+    const all = readJson(BELL_KEY, {});
+    all[fw.getSchoolId()] = { activePreset: presetKey, customName: preset.name, periods: preset.periods };
+    writeJson(BELL_KEY, all);
+    renderBellScheduleUI();
+    if (window.showToast) window.showToast(`Bell schedule set to ${preset.name}.`, 'success');
+  };
+
+  function renderBellScheduleUI() {
+    const cfg = getBellConfig();
+    const badge = document.getElementById('activeBellBadge');
+    if (badge) badge.textContent = cfg.customName || 'Regular Day';
+    ['regular', 'assembly', 'early'].forEach((k) => {
+      const btn = document.getElementById('bell-preset-' + k);
+      if (!btn) return;
+      const active = cfg.activePreset === k;
+      btn.className = active
+        ? 'px-3 py-1.5 rounded-xl bg-[#001F54] text-white text-xs font-bold'
+        : 'px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50';
+    });
+  }
+
+  window.saveMyDefaultAvailability = function () {
+    const slots = [];
+    document.querySelectorAll('#availTimeSlots .active-slot span').forEach((el) => slots.push(el.textContent.trim()));
+    writeJson(DEFAULT_AVAIL_KEY, slots);
+    if (window.showToast) window.showToast(`Saved ${slots.length} default planning slot(s).`, 'success');
+  };
+
+  function applyDefaultAvailabilityToSlots() {
+    const defaults = readJson(DEFAULT_AVAIL_KEY, null);
+    if (!defaults || !defaults.length) return;
+    document.querySelectorAll('#availTimeSlots button').forEach((btn) => {
+      const span = btn.querySelector('span');
+      const label = span ? span.textContent.trim() : '';
+      const shouldBeActive = defaults.includes(label);
+      const isActive = btn.classList.contains('active-slot');
+      if (shouldBeActive !== isActive && window.toggleAvailSlot) {
+        window.toggleAvailSlot(btn, label);
+      }
+    });
+  }
+
+  // Auto-expire standby availability posted on a previous calendar day
+  function expireStaleHelpers() {
+    const fw = fwRef();
+    const school = fw && fw.getSchool();
+    if (!school || !school.helpers || !school.helpers.length) return;
+    const now = new Date();
+    const before = school.helpers.length;
+    school.helpers = school.helpers.filter((h) => {
+      if (!h.updatedAt) return true;
+      const d = new Date(h.updatedAt);
+      return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+    });
+    if (school.helpers.length !== before && fw.mode === 'local' && window.persistState) {
+      window.persistState();
+    }
+  }
+
+  // =========================================================================
+  // 6. 1-TAP 5-MIN COVER, CANCEL MY REQUEST, 5-SEC UNDO, ETA CHIPS, ESCALATION
+  // =========================================================================
+  function recordFulfilledMetric(req, claimTimeMs) {
+    const fw = fwRef();
+    const sid = fw ? fw.getSchoolId() : 'default';
+    const all = readJson(METRICS_KEY, {});
+    if (!all[sid]) all[sid] = { fulfilled: 0, responseTimesSec: [], byCategory: {}, byHour: {}, kudosCount: 0 };
+    const m = all[sid];
+    m.fulfilled += 1;
+    if (claimTimeMs >= 0 && claimTimeMs < 3600000) m.responseTimesSec.push(Math.round(claimTimeMs / 1000));
+    const cat = (req.options && req.options[0]) || 'General';
+    m.byCategory[cat] = (m.byCategory[cat] || 0) + 1;
+    const hr = new Date(req.createdAt || Date.now()).getHours();
+    m.byHour[hr] = (m.byHour[hr] || 0) + 1;
+    writeJson(METRICS_KEY, all);
+  }
+
+  window.quickFiveMinCover = function () {
+    const fw = fwRef();
+    const m = fw && fw.getMember();
+    if (!m || !m.room) {
+      if (window.showToast) window.showToast('Sign in and save your room # in My Profile to use 1-tap cover.', 'info');
+      if (window.openProfileModal && m) window.openProfileModal();
+      else if (window.openLoginModal) window.openLoginModal();
+      return;
+    }
+    window.navigateTo('request-help');
+    if (window.deselectAllRequestOptions) window.deselectAllRequestOptions();
+    if (window.toggleRequestOption) window.toggleRequestOption('watch-class');
+    if (window.setWatchMinutes) window.setWatchMinutes(5);
+    const roomEl = document.getElementById('reqRoomNumber');
+    if (roomEl) roomEl.value = m.room;
+    const noteEl = document.getElementById('reqNotes');
+    if (noteEl && !noteEl.value) noteEl.value = 'Quick 5-minute break requested.';
+    window.submitHelpRequest();
+    const latest = window.state && window.state.requests && window.state.requests[0];
+    if (latest) showUndoBar(latest.id);
+  };
+
+  function showUndoBar(reqId) {
+    const existing = document.getElementById('fwUndoBanner');
+    if (existing) existing.remove();
+    const bar = document.createElement('div');
+    bar.id = 'fwUndoBanner';
+    bar.className = 'fixed bottom-24 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 bg-[#0A1128] text-white text-xs font-semibold px-4 py-2.5 rounded-2xl shadow-xl flex items-center gap-3';
+    bar.innerHTML = `<span>Request sent.</span><button type="button" onclick="cancelMyRequest('${esc(reqId)}'); this.parentElement.remove();" class="px-2.5 py-1 rounded-lg bg-[#55868C] text-white font-bold">Undo</button>`;
+    document.body.appendChild(bar);
+    setTimeout(() => bar.remove(), 5500);
+  }
+
+  window.cancelMyRequest = function (reqId) {
+    const fw = fwRef();
+    const school = fw && fw.getSchool();
+    if (!school) return;
+    school.requests = (school.requests || []).filter((r) => r.id !== reqId);
+    if (window.persistState) window.persistState();
+    if (window.fwRefreshAllUI) window.fwRefreshAllUI();
+    if (window.showToast) window.showToast('Request canceled.', 'info');
+  };
+
+  window.setHelperEta = function (reqId, etaText) {
+    const fw = fwRef();
+    const school = fw && fw.getSchool();
+    if (!school) return;
+    const req = (school.requests || []).find((r) => r.id === reqId);
+    if (!req) return;
+    req.etaNote = etaText;
+    if (window.persistState) window.persistState();
+    if (fw.channel) fw.channel.postMessage({ type: 'eta_updated', schoolId: school.id, reqId, etaText });
+    if (window.fwRefreshAllUI) window.fwRefreshAllUI();
+    if (window.showToast) window.showToast(`ETA shared: ${etaText}`, 'success');
+  };
+
+  function checkEscalations() {
+    const fw = fwRef();
+    const school = fw && fw.getSchool();
+    if (!school || !school.requests || !school.requests.length) return;
+    const now = Date.now();
+    let changed = false;
+    school.requests.forEach((r) => {
+      if (r.status === 'Open' && !r.escalated && r.createdAt) {
+        const age = now - r.createdAt;
+        const threshold = r.urgent ? ESCALATE_URGENT_MS : ESCALATE_STANDARD_MS;
+        if (age >= threshold) {
+          r.escalated = true;
+          r.fallbackRoutedTo = r.fallbackRoutedTo || 'Admin / Office Escalation';
+          changed = true;
+          if (fw.isAdmin() && window.fwAudio) {
+            window.fwAudio.playUrgentAlert();
+          }
+          if (window.showToast) window.showToast(`Unclaimed request escalated to Admin: ${r.room}`, 'error');
+        }
+      }
+    });
+    if (changed) {
+      if (window.persistState) window.persistState();
+      if (window.fwRefreshAllUI) window.fwRefreshAllUI();
+    }
+  }
+
+  // Decorate rendered request cards with Cancel, ETA chips, and Escalation badge
+  function enhanceRenderedRequestCards() {
+    const fw = fwRef();
+    const school = fw && fw.getSchool();
+    const m = fw && fw.getMember();
+    if (!school || !school.requests) return;
+    const feed = document.getElementById('requestsFeedList');
+    if (!feed) return;
+
+    const cards = feed.querySelectorAll(':scope > div');
+    // Match against current filtered array in order
+    const allReqs = window.state.requests || [];
+    let filtered = allReqs;
+    if (window.state.boardFilter === 'coverage') filtered = allReqs.filter((r) => (r.options || []).some((o) => o.includes('Watch')));
+    else if (window.state.boardFilter === 'urgent') filtered = allReqs.filter((r) => r.urgent || (r.options || []).some((o) => o.includes('Urgent') || o.includes('Nurse') || o.includes('Medical')));
+    else if (window.state.boardFilter === 'resolved') filtered = allReqs.filter((r) => r.status === 'Resolved');
+
+    filtered.forEach((req, idx) => {
+      const card = cards[idx];
+      if (!card || card.dataset.fwEnhanced === '1') return;
+      card.dataset.fwEnhanced = '1';
+
+      if (req.escalated && req.status === 'Open') {
+        const escBadge = document.createElement('div');
+        escBadge.className = 'text-[11px] font-bold text-amber-900 bg-amber-50 border border-amber-300 rounded-lg px-2.5 py-1';
+        escBadge.textContent = 'Unclaimed — escalated to Admin / Office';
+        card.insertBefore(escBadge, card.lastElementChild);
+      }
+
+      if (req.status === 'Open' && m && req.createdByUid === m.uid) {
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'px-2.5 py-1 rounded-xl border border-slate-300 text-slate-600 hover:bg-rose-50 hover:text-rose-700 text-[11px] font-bold';
+        cancelBtn.textContent = 'Cancel';
+        cancelBtn.onclick = () => window.cancelMyRequest(req.id);
+        card.lastElementChild.appendChild(cancelBtn);
+      }
+
+      if (req.status === 'Claimed') {
+        if (req.etaNote) {
+          const etaPill = document.createElement('div');
+          etaPill.className = 'text-[11px] font-bold text-[#001F54] bg-[#EFF5F6] border border-[#55868C]/30 rounded-lg px-2.5 py-1';
+          etaPill.textContent = `Helper Update: ${req.etaNote}`;
+          card.insertBefore(etaPill, card.lastElementChild);
+        }
+        if (m && req.claimedByUid === m.uid) {
+          const etaBar = document.createElement('div');
+          etaBar.className = 'flex flex-wrap gap-1 pt-1';
+          ['1 min away', '2–3 min away', 'Bringing supplies', 'Delayed — need backup'].forEach((label) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = `px-2 py-0.5 rounded-lg text-[10px] font-bold border ${req.etaNote === label ? 'bg-[#001F54] text-white border-[#001F54]' : 'bg-white text-[#001F54] border-[#55868C]/30 hover:bg-[#EFF5F6]'}`;
+            b.textContent = label;
+            b.onclick = () => window.setHelperEta(req.id, label);
+            etaBar.appendChild(b);
+          });
+          card.insertBefore(etaBar, card.lastElementChild);
+        }
+      }
+    });
+  }
+
+  // Wrap claimHelpRequest, resolveHelpRequest, liftActiveLockdown to track metrics + gentle recovery card
+  function patchCoreHooks() {
+    if (window.claimHelpRequest && !window.claimHelpRequest._wPatched) {
+      const origClaim = window.claimHelpRequest;
+      window.claimHelpRequest = async function (reqId) {
+        const undoBar = document.getElementById('fwUndoBanner');
+        if (undoBar) undoBar.remove();
+        const school = fwRef() && fwRef().getSchool();
+        const req = school && (school.requests || []).find((r) => r.id === reqId);
+        await origClaim(reqId);
+        if (req) recordFulfilledMetric(req, Date.now() - (req.createdAt || Date.now()));
+      };
+      window.claimHelpRequest._wPatched = true;
+    }
+
+    if (window.resolveHelpRequest && !window.resolveHelpRequest._wPatched) {
+      const origRes = window.resolveHelpRequest;
+      window.resolveHelpRequest = async function (reqId) {
+        const school = fwRef() && fwRef().getSchool();
+        const req = school && (school.requests || []).find((r) => r.id === reqId);
+        const wasUrgent = req && req.urgent;
+        await origRes(reqId);
+        if (wasUrgent) window.openRecoveryModal('That urgent moment is resolved. Take a quiet breath if you need to reset.');
+      };
+      window.resolveHelpRequest._wPatched = true;
+    }
+
+    if (window.liftActiveLockdown && !window.liftActiveLockdown._wPatched) {
+      const origLift = window.liftActiveLockdown;
+      window.liftActiveLockdown = async function () {
+        await origLift();
+        window.openRecoveryModal('All Clear has been issued. Take a brief grounding moment before resuming.');
+      };
+      window.liftActiveLockdown._wPatched = true;
+    }
+
+    if (window.renderRequestsFeed && !window.renderRequestsFeed._wPatched) {
+      const origRender = window.renderRequestsFeed;
+      window.renderRequestsFeed = function () {
+        origRender();
+        enhanceRenderedRequestCards();
+      };
+      window.renderRequestsFeed._wPatched = true;
+    }
+  }
+
+  // =========================================================================
+  // 7. GOOGLE DOCS-READY ANONYMIZED IMPACT REPORT (No Microsoft/Sheets needed)
+  // =========================================================================
+  function buildImpactReportHtml() {
+    const fw = fwRef();
+    const school = fw && fw.getSchool();
+    const sid = school ? school.id : 'default';
+    const metrics = readJson(METRICS_KEY, {})[sid] || { fulfilled: 0, responseTimesSec: [], byCategory: {}, byHour: {} };
+    const sorted = [...(metrics.responseTimesSec || [])].sort((a, b) => a - b);
+    const medianSec = sorted.length ? sorted[Math.floor(sorted.length / 2)] : null;
+    const kudosCount = school && school.kudos ? school.kudos.length : 0;
+    const memberCount = school && school.members ? Object.keys(school.members).length : 0;
+    const agg = computeAggregatePerma();
+
+    const peakHour = Object.entries(metrics.byHour || {}).sort((a, b) => b[1] - a[1])[0];
+    const peakLabel = peakHour ? `${((Number(peakHour[0]) + 11) % 12) + 1}:00 ${Number(peakHour[0]) >= 12 ? 'PM' : 'AM'} (${peakHour[1]} requests)` : 'Not enough data yet';
+
+    const catRows = Object.entries(metrics.byCategory || {})
+      .map(([k, v]) => `<tr><td style="padding:6pt 10pt;border:1pt solid #CBD5E1;">${esc(k)}</td><td style="padding:6pt 10pt;border:1pt solid #CBD5E1;font-weight:bold;">${v}</td></tr>`)
+      .join('') || `<tr><td colspan="2" style="padding:6pt 10pt;border:1pt solid #CBD5E1;color:#64748B;">No fulfilled requests logged yet.</td></tr>`;
+
+    const permaSection = (agg.preCount >= 5 || agg.postCount >= 5)
+      ? `<table style="width:100%;border-collapse:collapse;margin-top:8pt;">
+          <tr style="background:#EDF3EF;color:#26413C;font-weight:bold;">
+            <td style="padding:6pt 10pt;border:1pt solid #CBD5E1;">PERMA Domain</td>
+            <td style="padding:6pt 10pt;border:1pt solid #CBD5E1;">Pre Mean (n=${agg.preCount})</td>
+            <td style="padding:6pt 10pt;border:1pt solid #CBD5E1;">Post Mean (n=${agg.postCount})</td>
+          </tr>
+          ${['P', 'E', 'R', 'M', 'A'].map((d) => {
+            const label = { P: 'Positive Emotion', E: 'Engagement', R: 'Relationships', M: 'Meaning', A: 'Accomplishment' }[d];
+            const item = agg.domains[d];
+            return `<tr><td style="padding:6pt 10pt;border:1pt solid #CBD5E1;">${label}</td><td style="padding:6pt 10pt;border:1pt solid #CBD5E1;">${item.pre != null ? item.pre : 'n<5'}</td><td style="padding:6pt 10pt;border:1pt solid #CBD5E1;">${item.post != null ? item.post : 'n<5'}</td></tr>`;
+          }).join('')}
+        </table>`
+      : `<p style="font-size:10pt;color:#5E6B66;"><em>Hidden to protect privacy until at least 5 educators complete the Pre or Post survey (currently ${agg.preCount} pre, ${agg.postCount} post).</em></p>`;
+
+    return `
+      <div style="font-family:Georgia,serif;max-width:780px;color:#1F2B28;line-height:1.5;">
+        <h1 style="color:#26413C;border-bottom:2pt solid #5B7F70;padding-bottom:6pt;margin-bottom:6pt;">FacultyWell Anonymized Campus Impact Summary</h1>
+        <p style="font-size:10.5pt;color:#5E6B66;margin-top:0;"><strong>School:</strong> ${esc(school ? school.name : '')} &nbsp;|&nbsp; <strong>Generated:</strong> ${new Date().toLocaleDateString()} &nbsp;|&nbsp; <strong>Registered Staff:</strong> ${memberCount}</p>
+        <p style="font-size:9.5pt;color:#5E6B66;">This summary contains strictly anonymized, aggregate metrics — no individual teacher names, rooms, journals, or student information.</p>
+
+        <h2 style="color:#26413C;margin-top:16pt;">Key Highlights</h2>
+        <table style="width:100%;border-collapse:collapse;">
+          <tr style="background:#EDF3EF;color:#26413C;font-weight:bold;">
+            <td style="padding:8pt;border:1pt solid #CBD5E1;">Requests Fulfilled</td>
+            <td style="padding:8pt;border:1pt solid #CBD5E1;">Median Response Time</td>
+            <td style="padding:8pt;border:1pt solid #CBD5E1;">Peer Kudos Posted</td>
+            <td style="padding:8pt;border:1pt solid #CBD5E1;">Peak Demand Hour</td>
+          </tr>
+          <tr>
+            <td style="padding:8pt;border:1pt solid #CBD5E1;font-size:14pt;font-weight:bold;">${metrics.fulfilled}</td>
+            <td style="padding:8pt;border:1pt solid #CBD5E1;font-size:14pt;font-weight:bold;">${medianSec != null ? `${Math.floor(medianSec / 60)}m ${medianSec % 60}s` : '—'}</td>
+            <td style="padding:8pt;border:1pt solid #CBD5E1;font-size:14pt;font-weight:bold;">${kudosCount}</td>
+            <td style="padding:8pt;border:1pt solid #CBD5E1;font-size:11pt;">${esc(peakLabel)}</td>
+          </tr>
+        </table>
+
+        <h2 style="color:#26413C;margin-top:16pt;">Requests by Support Category</h2>
+        <table style="width:100%;border-collapse:collapse;">${catRows}</table>
+
+        <h2 style="color:#26413C;margin-top:16pt;">Anonymized PERMA Pre vs. Post Wellbeing Snapshot (1–5 Scale)</h2>
+        ${permaSection}
+        <p style="font-size:8.5pt;color:#64748B;margin-top:16pt;">FacultyWell — Research Framework: Dr. Angela Adair, Ph.D., Educational Leadership &amp; Program Evaluation.</p>
+      </div>
+    `;
+  }
+
+  window.openImpactReportGoogleDocs = function () {
+    const html = buildImpactReportHtml();
+    const plain = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    try {
+      if (navigator.clipboard && window.ClipboardItem) {
+        navigator.clipboard.write([
+          new ClipboardItem({
+            'text/html': new Blob([html], { type: 'text/html' }),
+            'text/plain': new Blob([plain], { type: 'text/plain' })
+          })
+        ]).catch(() => navigator.clipboard.writeText(plain).catch(() => { }));
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(plain).catch(() => { });
+      }
+    } catch (e) { }
+    if (window.showToast) window.showToast('Formatted Impact Report copied — paste straight into Google Docs!', 'success');
+    const modal = document.getElementById('googleDocsExportModal');
+    if (modal) modal.classList.remove('hidden');
+  };
+
+  window.printImpactReport = function () {
+    const win = window.open('', '_blank', 'width=820,height=900');
+    if (!win) {
+      window.showToast('Allow pop-ups to print the summary report.', 'error');
+      return;
+    }
+    win.document.write(`<html><head><title>FacultyWell Impact Report</title></head><body style="padding:36px;">${buildImpactReportHtml()}</body></html>`);
+    win.document.close();
+    win.focus();
+    setTimeout(() => win.print(), 250);
+  };
+
+  // =========================================================================
+  // 8. SLEEK PRINTABLE FACULTY LOUNGE ONBOARDING POSTER (QR Code, Zero Fluff)
+  // =========================================================================
+  window.openOnboardingPoster = function () {
+    const fw = fwRef();
+    const school = fw && fw.getSchool();
+    const url = 'https://adairgarrett.github.io/teacherwellbeing/';
+    const sName = document.getElementById('posterSchoolName');
+    const sCode = document.getElementById('posterJoinCode');
+    const sUrl = document.getElementById('posterUrlText');
+    const qrBox = document.getElementById('posterQrContainer');
+    if (sName) sName.textContent = school ? school.name : 'FacultyWell Campus';
+    if (sCode) sCode.textContent = school ? school.joinCode : '----';
+    if (sUrl) sUrl.textContent = url.replace('https://', '');
+    if (qrBox) {
+      qrBox.innerHTML = '';
+      if (window.QRCode) {
+        new window.QRCode(qrBox, { text: url, width: 148, height: 148, colorDark: '#1F2B28', colorLight: '#FFFFFF', correctLevel: window.QRCode.CorrectLevel.M });
+      } else {
+        qrBox.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(url)}" alt="QR Code" width="148" height="148" style="border-radius:8px;">`;
+      }
+    }
+    const modal = document.getElementById('onboardingPosterModal');
+    if (modal) modal.classList.remove('hidden');
+  };
+
+  window.closeOnboardingPoster = function () {
+    const modal = document.getElementById('onboardingPosterModal');
+    if (modal) modal.classList.add('hidden');
+  };
+
+  window.printOnboardingPoster = function () {
+    document.body.classList.add('fw-print-poster');
+    window.print();
+    setTimeout(() => document.body.classList.remove('fw-print-poster'), 500);
+  };
+
+  // =========================================================================
+  // 9. PERSONAL DATA EXPORT (Google Docs-ready) & DELETE CONTROLS
+  // =========================================================================
+  window.exportMyPersonalData = function () {
+    const fw = fwRef();
+    const m = fw && fw.getMember();
+    const email = m ? m.email.toLowerCase() : '__guest__';
+    const priv = (fw && fw.store && fw.store.privateByEmail && fw.store.privateByEmail[email]) || { goals: [], journalEntries: [] };
+    const perma = getSchoolPermaList().filter((e) => e.email === email);
+
+    const html = `
+      <div style="font-family:Georgia,serif;color:#1F2B28;max-width:760px;">
+        <h1 style="color:#26413C;border-bottom:2pt solid #5B7F70;padding-bottom:4pt;">My FacultyWell Personal Data Export</h1>
+        <p><strong>Name:</strong> ${esc(m ? m.name : 'Guest')} &nbsp;|&nbsp; <strong>Position:</strong> ${esc(m ? m.position : '—')} &nbsp;|&nbsp; <strong>Room:</strong> ${esc(m ? m.room : '—')}</p>
+        <h2 style="color:#26413C;">SMART Goals (${(priv.goals || []).length})</h2>
+        ${(priv.goals || []).map((g, i) => `<p><strong>Goal ${i + 1}:</strong> ${esc(g.specific)} (${g.progress || 0}%)</p>`).join('') || '<p>None saved.</p>'}
+        <h2 style="color:#26413C;">Brain Dump Journal (${(priv.journalEntries || []).length})</h2>
+        ${(priv.journalEntries || []).map((j) => `<p><em>${esc(j.date || '')}:</em> ${esc(j.text)}</p>`).join('') || '<p>None saved.</p>'}
+        <h2 style="color:#26413C;">PERMA Snapshots (${perma.length})</h2>
+        ${perma.map((p) => `<p><strong>${p.phase.toUpperCase()}:</strong> Overall ${p.totalMean}/5 (P:${p.domainMeans.P}, E:${p.domainMeans.E}, R:${p.domainMeans.R}, M:${p.domainMeans.M}, A:${p.domainMeans.A})</p>`).join('') || '<p>None saved.</p>'}
+      </div>
+    `;
+    try {
+      if (navigator.clipboard && window.ClipboardItem) {
+        navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([html.replace(/<[^>]+>/g, ' ')], { type: 'text/plain' }) })]).catch(() => { });
+      }
+    } catch (e) { }
+    if (window.showToast) window.showToast('Personal data copied — paste straight into Google Docs!', 'success');
+    const modal = document.getElementById('googleDocsExportModal');
+    if (modal) modal.classList.remove('hidden');
+  };
+
+  window.deleteMyPersonalData = function () {
+    if (!confirm('Permanently delete your private SMART Goals, Brain Dump Journal, and PERMA survey responses from this device?')) return;
+    const fw = fwRef();
+    const m = fw && fw.getMember();
+    const email = m ? m.email.toLowerCase() : '__guest__';
+    if (fw && fw.store && fw.store.privateByEmail) {
+      fw.store.privateByEmail[email] = { goals: [], journalEntries: [] };
+    }
+    const sid = fw ? fw.getSchoolId() : 'default';
+    const allPerma = readJson(PERMA_KEY, {});
+    if (allPerma[sid]) {
+      allPerma[sid] = allPerma[sid].filter((e) => e.email !== email);
+      writeJson(PERMA_KEY, allPerma);
+    }
+    localStorage.removeItem(DEFAULT_AVAIL_KEY);
+    if (window.persistState) window.persistState();
+    if (window.fwRefreshAllUI) window.fwRefreshAllUI();
+    renderPermaSnapshot();
+    renderAdminPermaSummary();
+    if (window.showToast) window.showToast('Your private goals, journal, and PERMA entries were deleted.', 'info');
+  };
+
+  function updateQuickCoverButton() {
+    const btn = document.getElementById('quickFiveMinCoverBtn');
+    const fw = fwRef();
+    const m = fw && fw.getMember();
+    if (!btn) return;
+    btn.classList.toggle('hidden', !(m && m.room));
+  }
+
+  function refreshWellnessUI() {
+    hydrateQuietHoursUI();
+    renderPermaSnapshot();
+    renderAdminPermaSummary();
+    renderEapResources();
+    renderBellScheduleUI();
+    updateQuickCoverButton();
+  }
+
+  window.fwRefreshWellnessUI = function () {
+    refreshWellnessUI();
+    enhanceRenderedRequestCards();
+  };
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const savedTheme = localStorage.getItem(THEME_KEY) || 'warm';
+    applyTheme(savedTheme);
+    setTimeout(() => {
+      patchAudioForQuietHours();
+      patchCoreHooks();
+      expireStaleHelpers();
+      applyDefaultAvailabilityToSlots();
+      refreshWellnessUI();
+      enhanceRenderedRequestCards();
+      setInterval(checkEscalations, 5000);
+    }, 50);
+
+    // Keep wellness UI synced whenever main refresh runs
+    if (window.fwRefreshAllUI && !window.fwRefreshAllUI._wHooked) {
+      const origRefresh = window.fwRefreshAllUI;
+      window.fwRefreshAllUI = function () {
+        origRefresh();
+        refreshWellnessUI();
+      };
+      window.fwRefreshAllUI._wHooked = true;
+    }
+  });
+})();

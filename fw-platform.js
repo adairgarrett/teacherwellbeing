@@ -818,6 +818,7 @@
     window.switchLoginTab(mode === 'create' ? 'create' : 'join');
     document.getElementById('schoolLoginModal').classList.remove('hidden');
     bindAllLocationComboboxes();
+    if (window.fwRefreshWellnessUI) window.fwRefreshWellnessUI();
     if (window.lucide) lucide.createIcons();
   };
 
@@ -1022,6 +1023,9 @@
     } else {
       window.showToast(`Welcome, ${name}! Signed in to ${matchedSchool.name}.`, 'success');
     }
+    if (!existing && window.openPermaModal) {
+      setTimeout(() => window.openPermaModal('pre'), 350);
+    }
   };
 
   window.logoutUser = async function () {
@@ -1073,6 +1077,7 @@
     const modal = document.getElementById('profileModal');
     if (modal) modal.classList.remove('hidden');
     bindAllLocationComboboxes();
+    if (window.fwRefreshWellnessUI) window.fwRefreshWellnessUI();
     if (window.lucide) lucide.createIcons();
   };
 
@@ -1682,6 +1687,7 @@
 
     document.getElementById('quickEmergencyModal').classList.remove('hidden');
     bindAllLocationComboboxes();
+    if (window.fwRefreshWellnessUI) window.fwRefreshWellnessUI();
     if (window.lucide) lucide.createIcons();
   };
 
@@ -2174,6 +2180,7 @@
     renderAdminPanel();
     updateSoundToggleUI();
     bindAllLocationComboboxes();
+    if (window.fwRefreshWellnessUI) window.fwRefreshWellnessUI();
     if (window.lucide) lucide.createIcons();
   }
 
