@@ -1,0 +1,15 @@
+{
+  "name": "facultywell-functions",
+  "description": "Cloud Functions for FacultyWell multi-school sync, RBAC, lockdown alerts, and push notifications",
+  "engines": {
+    "node": "20"
+  },
+  "main": "index.js",
+  "scripts": {
+    "lint": "echo \"No lint script configured\""
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0",
+    "firebase-functions": "^6.0.0"
+  }
+}

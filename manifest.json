@@ -1,7 +1,7 @@
 {
   "name": "FacultyWell - Teacher Mutual Aid & Wellbeing",
   "short_name": "FacultyWell",
-  "description": "Teacher-to-Teacher Care, Class Coverage & Wellbeing Hub founded on Dr. Angela Adair's educational resilience research.",
+  "description": "Multi-school mutual aid, class coverage, emergency coordination & wellbeing hub.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -25,6 +25,18 @@
       "src": "apple-touch-icon.png",
       "sizes": "180x180",
       "type": "image/png"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Request Help",
+      "short_name": "Request",
+      "url": "./#request-help"
+    },
+    {
+      "name": "I Can Help",
+      "short_name": "Help",
+      "url": "./#offer-help"
     }
   ]
 }

@@ -1,0 +1,997 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — FacultyWell Multi-School PWA
+// ===============================================================
+//
+// All tenant data is isolated under schools/{schoolId}. Private user
+// data is isolated under users/{uid}. Client writes to timestamps
+// that enforce request.time (createdAt, updatedAt, claimedAt,
+// triggeredAt, clearedAt, presenceUpdatedAt when changed) MUST use
+// serverTimestamp().
+//
+// Cloud Functions (Admin SDK) are responsible for:
+//   - Creating schools/{schoolId}, schoolJoinCodes/{code},
+//     adminSettings/config, and creator's admin member doc atomically
+//     (createSchool).
+//   - Verifying join codes, enforcing allowedDomains, and creating
+//     schools/{schoolId}/members/{uid} + updating users/{uid}.schoolIds
+//     (joinSchoolByCode).
+//   - Guarding against removing/demoting the last active admin of a
+//     school (cannot be safely expressed in rules alone).
+//   - Writing tamper-proof schools/{schoolId}/auditLogs/{logId}.
+//   - Rotating join codes / deptHeadCodeHash in adminSettings/config.
+//   - Automated 10-minute cleanup of resolved requests (or Firestore TTL).
+//
+// Collection: schoolJoinCodes/{code}
+//   - schoolId: string
+//   - createdAt: timestamp
+//   Access: Completely denied to clients (Admin SDK only).
+//
+// Collection: schools/{schoolId}
+//   - name: string (required, 1..120, admin editable)
+//   - district: string (required, 0..120, admin editable)
+//   - createdAt: timestamp (required, immutable)
+//   - createdBy: string uid (required, 1..128, immutable)
+//   - activeLockdown: null | map (required, admin or department_head editable)
+//       - alertId: string (1..128, ^[a-zA-Z0-9_-]+$)
+//       - type: 'Active' | 'Drill'
+//       - location: string (1..120)
+//       - detail: string (0..500)
+//       - triggeredByUid: string (1..128)
+//       - triggeredByName: string (1..100)
+//       - triggeredAt: timestamp
+//   - updatedAt: timestamp (required, == request.time on client update)
+//
+// Collection: schools/{schoolId}/adminSettings/{docId} (e.g., config)
+//   - joinCode: string (required, 4..32, Cloud Function managed / immutable)
+//   - allowedDomains: list<string> (required, 0..20, valid lowercase domains)
+//   - deptHeadCodeHash: string|null (optional, <= 256, immutable)
+//   - updatedAt: timestamp (optional, == request.time when updated)
+//   Note: If createSchool writes extra metadata fields on config, add them
+//   to isValidAdminConfig() so admin updates to allowedDomains succeed.
+//
+// Collection: schools/{schoolId}/members/{uid}
+//   - uid: string (required, == doc id, immutable)
+//   - email: string (required, valid email <= 254, immutable)
+//   - name: string (required, 1..100)
+//   - position: string (required, 1..80)
+//   - positionCustom: string (required, 0..80)
+//   - department: string (required, 0..80)
+//   - room: string (required, 0..100)
+//   - role: 'staff' | 'department_head' | 'admin' (required, admin only)
+//   - requestedDeptHead: bool (required, self editable)
+//   - deptHeadStatus: 'none' | 'pending' | 'approved' | 'declined'
+//       (required; self may only set 'none' or 'pending', never from 'approved')
+//   - presenceStatus: 'available' | 'busy' | 'away' | 'unconfirmed'
+//       (required, self editable)
+//   - presenceUpdatedAt: timestamp|null (required, self editable, null or request.time when changed)
+//   - active: bool (required, admin only)
+//   - joinedAt: timestamp (required, immutable)
+//   - updatedAt: timestamp (required, == request.time on update)
+//   PII Trade-off: Readable by all active members of the SAME school to
+//   support the staff directory and Nurse/Counselor badges. Consider
+//   moving email to a private subcollection/users doc if colleagues
+//   should not view each other's email addresses.
+//
+// Collection: schools/{schoolId}/rooms/{roomId}
+//   - name: string (required, 1..80)
+//   - normalized: string (required, 1..80, lowercase)
+//   - category: 'Classroom' | 'Office' | 'Common Area' | 'Exterior / Transit'
+//   - addedByUid: string (required, == request.auth.uid on create, immutable)
+//   - addedByName: string (required, 1..100, immutable)
+//   - isStarter: bool (required, == false on client create, immutable)
+//   - createdAt: timestamp (required, == request.time on create, immutable)
+//
+// Collection: schools/{schoolId}/requests/{reqId}
+//   - createdByUid: string (required, == request.auth.uid on create, immutable)
+//   - requesterName: string (required, 1..100, immutable; neutral titles allowed)
+//   - requesterPosition: string (required, 0..80, immutable)
+//   - room: string (required, 1..100, immutable)
+//   - category: string (required, 1..50, immutable)
+//   - options: list<string> (required, 1..10 items, each 1..100, immutable)
+//   - note: string (required, 0..500, immutable)
+//   - urgent: bool (required, immutable)
+//   - status: 'Open' | 'Claimed' | 'Resolved' (required)
+//   - claimedByUid: string|null (required, null on create)
+//   - claimedByName: string|null (required, null on create, 1..100 when set)
+//   - claimedByPosition: string|null (required, null on create, 0..80 when set)
+//   - claimedAt: timestamp|null (required, null on create, == request.time on claim)
+//   - expiresAt: timestamp|null (required; when set/changed: request.time < ts <= request.time + 24h)
+//   - fallbackRoutedTo: string|null (required, null on create, immutable to clients)
+//   - createdAt: timestamp (required, == request.time on create, immutable)
+//   - updatedAt: timestamp (required, == request.time on create/update)
+//
+// Collection: schools/{schoolId}/helpers/{uid}
+//   - uid: string (required, == doc id, immutable)
+//   - name: string (required, 1..100)
+//   - position: string (required, 0..80)
+//   - room: string (required, 1..100)
+//   - slots: list<string> (required, 1..15 items, each 1..100)
+//   - capabilities: list<string> (required, 0..15 items, each 1..100)
+//   - active: bool (required)
+//   - updatedAt: timestamp (required, == request.time on create/update)
+//
+// Collection: schools/{schoolId}/kudos/{kudoId}
+//   - to: string (required, 1..100)
+//   - from: string (required, 1..100)
+//   - fromUid: string (required, == request.auth.uid)
+//   - message: string (required, 1..500)
+//   - createdAt: timestamp (required, == request.time)
+//   Updates denied; delete allowed by author (if still active member) or admin.
+//
+// Collection: schools/{schoolId}/lockdownAlerts/{alertId}
+//   - type: 'Active' | 'Drill' (required, immutable)
+//   - location: string (required, 1..120, immutable)
+//   - detail: string (required, 0..500, immutable)
+//   - triggeredByUid: string (required, == request.auth.uid on create, immutable)
+//   - triggeredByName: string (required, 1..100, immutable)
+//   - triggeredByRole: 'admin' | 'department_head' (required, == member role, immutable)
+//   - triggeredAt: timestamp (required, == request.time on create, immutable)
+//   - active: bool (required, true on create, transition true -> false only)
+//   - clearedByUid: string|null (required, null on create, == request.auth.uid on clear)
+//   - clearedByName: string|null (required, null on create, 1..100 on clear)
+//   - clearedAt: timestamp|null (required, null on create, == request.time on clear)
+//   Delete denied (immutable emergency record).
+//
+// Collection: schools/{schoolId}/auditLogs/{logId}
+//   Access: Read by active school admin only. Client write denied.
+//
+// Collection: users/{uid}
+//   - uid: string (optional, == doc id, immutable — written by Cloud Functions)
+//   - name: string (required, 1..100)
+//   - email: string (optional, valid email <= 254, matches token on create, immutable)
+//   - defaultSchoolId: string|null (optional, doc id; must be null on create or active member on change)
+//   - schoolIds: list (optional, <= 50; absent or empty on client create, immutable)
+//   - createdAt: timestamp (optional, == request.time on create, immutable)
+//   - updatedAt: timestamp (required, == request.time on create/update)
+//   Delete denied.
+//
+// Collection: users/{uid}/goals/{goalId}
+//   - id: string (optional, == goalId, immutable)
+//   - specific: string (required, 1..1000)
+//   - measurable: string (required, 0..1000)
+//   - achievable: string (required, 0..1000)
+//   - relevant: string (required, 0..1000)
+//   - timeBound: string (required, 0..1000)
+//   - progress: int (required, 0..100)
+//   - completed: bool (required)
+//   - createdAt: timestamp (optional, == request.time on create, immutable)
+//   - updatedAt: timestamp (required, == request.time on create/update)
+//
+// Collection: users/{uid}/journal/{entryId}
+//   - id: string (optional, == entryId, immutable)
+//   - text: string (required, 1..5000)
+//   - date: string (1..40) | timestamp (required)
+//   - category: string (optional, 0..80)
+//   - createdAt: timestamp (required, == request.time on create, immutable)
+//   - updatedAt: timestamp (optional, == request.time when set/changed)
+//
+// Collection: users/{uid}/preferences/{prefId}
+//   - prefId matches ^[a-zA-Z0-9_-]{1,64}$
+//   - Strict allowlist of notification/UI fields with type & size bounds.
+//
+// Collection: users/{uid}/fcmTokens/{tokenId}
+//   - token: string (required, 10..4096)
+//   - platform: string (optional, 0..50)
+//   - userAgent: string (optional, 0..300)
+//   - createdAt: timestamp (optional, == request.time on create, immutable)
+//   - updatedAt: timestamp (required, == request.time on create/update)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Core Auth & Utility Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string &&
+        val.size() >= minLen &&
+        val.size() <= maxLen &&
+        (minLen == 0 || val.trim().size() >= 1);
+    }
+
+    function isValidUid(val) {
+      return val is string &&
+        val.size() >= 1 &&
+        val.size() <= 128 &&
+        val.trim().size() >= 1;
+    }
+
+    function isValidDocId(val) {
+      return val is string &&
+        val.matches("^[a-zA-Z0-9_-]{1,128}$");
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() <= 254 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidDomain(domain) {
+      return domain is string &&
+        domain.size() >= 4 &&
+        domain.size() <= 100 &&
+        domain.matches("^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*\\.[a-z]{2,24}$");
+    }
+
+    function isValidFutureExpiry(ts) {
+      return ts is timestamp &&
+        ts > request.time &&
+        ts <= request.time + duration.value(24, 'h');
+    }
+
+    // Deep array inspection helpers (CEL forbids loops/recursion)
+    function isBoundedStrAt(arr, idx, minLen, maxLen) {
+      return arr.size() <= idx || isValidString(arr[idx], minLen, maxLen);
+    }
+
+    function isValidStringList10(arr, minSize, maxSize, minLen, maxLen) {
+      return arr is list &&
+        arr.size() >= minSize &&
+        arr.size() <= maxSize &&
+        maxSize <= 10 &&
+        isBoundedStrAt(arr, 0, minLen, maxLen) &&
+        isBoundedStrAt(arr, 1, minLen, maxLen) &&
+        isBoundedStrAt(arr, 2, minLen, maxLen) &&
+        isBoundedStrAt(arr, 3, minLen, maxLen) &&
+        isBoundedStrAt(arr, 4, minLen, maxLen) &&
+        isBoundedStrAt(arr, 5, minLen, maxLen) &&
+        isBoundedStrAt(arr, 6, minLen, maxLen) &&
+        isBoundedStrAt(arr, 7, minLen, maxLen) &&
+        isBoundedStrAt(arr, 8, minLen, maxLen) &&
+        isBoundedStrAt(arr, 9, minLen, maxLen);
+    }
+
+    function isValidStringList15(arr, minSize, maxSize, minLen, maxLen) {
+      return arr is list &&
+        arr.size() >= minSize &&
+        arr.size() <= maxSize &&
+        maxSize <= 15 &&
+        isBoundedStrAt(arr, 0, minLen, maxLen) &&
+        isBoundedStrAt(arr, 1, minLen, maxLen) &&
+        isBoundedStrAt(arr, 2, minLen, maxLen) &&
+        isBoundedStrAt(arr, 3, minLen, maxLen) &&
+        isBoundedStrAt(arr, 4, minLen, maxLen) &&
+        isBoundedStrAt(arr, 5, minLen, maxLen) &&
+        isBoundedStrAt(arr, 6, minLen, maxLen) &&
+        isBoundedStrAt(arr, 7, minLen, maxLen) &&
+        isBoundedStrAt(arr, 8, minLen, maxLen) &&
+        isBoundedStrAt(arr, 9, minLen, maxLen) &&
+        isBoundedStrAt(arr, 10, minLen, maxLen) &&
+        isBoundedStrAt(arr, 11, minLen, maxLen) &&
+        isBoundedStrAt(arr, 12, minLen, maxLen) &&
+        isBoundedStrAt(arr, 13, minLen, maxLen) &&
+        isBoundedStrAt(arr, 14, minLen, maxLen);
+    }
+
+    function isValidDomainAt(arr, idx) {
+      return arr.size() <= idx || isValidDomain(arr[idx]);
+    }
+
+    function isValidDomainList20(arr) {
+      return arr is list &&
+        arr.size() <= 20 &&
+        isValidDomainAt(arr, 0) &&
+        isValidDomainAt(arr, 1) &&
+        isValidDomainAt(arr, 2) &&
+        isValidDomainAt(arr, 3) &&
+        isValidDomainAt(arr, 4) &&
+        isValidDomainAt(arr, 5) &&
+        isValidDomainAt(arr, 6) &&
+        isValidDomainAt(arr, 7) &&
+        isValidDomainAt(arr, 8) &&
+        isValidDomainAt(arr, 9) &&
+        isValidDomainAt(arr, 10) &&
+        isValidDomainAt(arr, 11) &&
+        isValidDomainAt(arr, 12) &&
+        isValidDomainAt(arr, 13) &&
+        isValidDomainAt(arr, 14) &&
+        isValidDomainAt(arr, 15) &&
+        isValidDomainAt(arr, 16) &&
+        isValidDomainAt(arr, 17) &&
+        isValidDomainAt(arr, 18) &&
+        isValidDomainAt(arr, 19);
+    }
+
+    // ===============================================================
+    // School Tenant & RBAC Helpers (Pre-write trusted state only)
+    // ===============================================================
+
+    function schoolPath(schoolId) {
+      return /databases/$(database)/documents/schools/$(schoolId);
+    }
+
+    function memberPath(schoolId, uid) {
+      return /databases/$(database)/documents/schools/$(schoolId)/members/$(uid);
+    }
+
+    // Verifies the parent school exists (blocks orphaned subcollection access)
+    // and the authenticated caller has an active membership record.
+    function isActiveMember(schoolId) {
+      return isAuthenticated() &&
+        exists(schoolPath(schoolId)) &&
+        exists(memberPath(schoolId, request.auth.uid)) &&
+        get(memberPath(schoolId, request.auth.uid)).data.active == true;
+    }
+
+    function memberData(schoolId) {
+      return get(memberPath(schoolId, request.auth.uid)).data;
+    }
+
+    function isSchoolAdmin(schoolId) {
+      return isActiveMember(schoolId) &&
+        memberData(schoolId).role == 'admin';
+    }
+
+    function isLockdownAuthorized(schoolId) {
+      return isActiveMember(schoolId) &&
+        memberData(schoolId).role in ['admin', 'department_head'];
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update rules)
+    // ===============================================================
+
+    function isValidActiveLockdown(lockdown) {
+      let keys = ['alertId', 'type', 'location', 'detail',
+                  'triggeredByUid', 'triggeredByName', 'triggeredAt'];
+      return lockdown is map &&
+        lockdown.keys().hasAll(keys) &&
+        lockdown.keys().hasOnly(keys) &&
+        isValidDocId(lockdown.alertId) &&
+        lockdown.type in ['Active', 'Drill'] &&
+        isValidString(lockdown.location, 1, 120) &&
+        isValidString(lockdown.detail, 0, 500) &&
+        isValidUid(lockdown.triggeredByUid) &&
+        isValidString(lockdown.triggeredByName, 1, 100) &&
+        lockdown.triggeredAt is timestamp;
+    }
+
+    function isValidSchool(data) {
+      let keys = ['name', 'district', 'createdAt', 'createdBy',
+                  'activeLockdown', 'updatedAt'];
+      return data.keys().hasAll(keys) &&
+        data.keys().hasOnly(keys) &&
+        isValidString(data.name, 1, 120) &&
+        isValidString(data.district, 0, 120) &&
+        data.createdAt is timestamp &&
+        isValidUid(data.createdBy) &&
+        (data.activeLockdown == null || isValidActiveLockdown(data.activeLockdown)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminConfig(data) {
+      let allowed = ['joinCode', 'allowedDomains', 'deptHeadCodeHash', 'updatedAt'];
+      return data.keys().hasAll(['joinCode', 'allowedDomains']) &&
+        data.keys().hasOnly(allowed) &&
+        isValidString(data.joinCode, 4, 32) &&
+        isValidDomainList20(data.allowedDomains) &&
+        (!('deptHeadCodeHash' in data) ||
+          data.deptHeadCodeHash == null ||
+          (data.deptHeadCodeHash is string && data.deptHeadCodeHash.size() <= 256)) &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidMember(data, uid) {
+      let keys = ['uid', 'email', 'name', 'position', 'positionCustom',
+                  'department', 'room', 'role', 'requestedDeptHead',
+                  'deptHeadStatus', 'presenceStatus', 'presenceUpdatedAt',
+                  'active', 'joinedAt', 'updatedAt'];
+      return data.keys().hasAll(keys) &&
+        data.keys().hasOnly(keys) &&
+        data.uid is string && data.uid == uid &&
+        isValidEmail(data.email) &&
+        isValidString(data.name, 1, 100) &&
+        isValidString(data.position, 1, 80) &&
+        isValidString(data.positionCustom, 0, 80) &&
+        isValidString(data.department, 0, 80) &&
+        isValidString(data.room, 0, 100) &&
+        data.role in ['staff', 'department_head', 'admin'] &&
+        data.requestedDeptHead is bool &&
+        data.deptHeadStatus in ['none', 'pending', 'approved', 'declined'] &&
+        data.presenceStatus in ['available', 'busy', 'away', 'unconfirmed'] &&
+        (data.presenceUpdatedAt == null || data.presenceUpdatedAt is timestamp) &&
+        data.active is bool &&
+        data.joinedAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRoom(data) {
+      let keys = ['name', 'normalized', 'category', 'addedByUid',
+                  'addedByName', 'isStarter', 'createdAt'];
+      return data.keys().hasAll(keys) &&
+        data.keys().hasOnly(keys) &&
+        isValidString(data.name, 1, 80) &&
+        isValidString(data.normalized, 1, 80) &&
+        data.normalized == data.normalized.lower() &&
+        data.category in ['Classroom', 'Office', 'Common Area', 'Exterior / Transit'] &&
+        isValidUid(data.addedByUid) &&
+        isValidString(data.addedByName, 1, 100) &&
+        data.isStarter is bool &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidRequest(data) {
+      let keys = ['createdByUid', 'requesterName', 'requesterPosition',
+                  'room', 'category', 'options', 'note', 'urgent', 'status',
+                  'claimedByUid', 'claimedByName', 'claimedByPosition',
+                  'claimedAt', 'expiresAt', 'fallbackRoutedTo',
+                  'createdAt', 'updatedAt'];
+      return data.keys().hasAll(keys) &&
+        data.keys().hasOnly(keys) &&
+        isValidUid(data.createdByUid) &&
+        isValidString(data.requesterName, 1, 100) &&
+        isValidString(data.requesterPosition, 0, 80) &&
+        isValidString(data.room, 1, 100) &&
+        isValidString(data.category, 1, 50) &&
+        isValidStringList10(data.options, 1, 10, 1, 100) &&
+        isValidString(data.note, 0, 500) &&
+        data.urgent is bool &&
+        data.status in ['Open', 'Claimed', 'Resolved'] &&
+        (data.claimedByUid == null || isValidUid(data.claimedByUid)) &&
+        (data.claimedByName == null || isValidString(data.claimedByName, 1, 100)) &&
+        (data.claimedByPosition == null || isValidString(data.claimedByPosition, 0, 80)) &&
+        (data.claimedAt == null || data.claimedAt is timestamp) &&
+        (data.expiresAt == null || data.expiresAt is timestamp) &&
+        (data.fallbackRoutedTo == null || isValidString(data.fallbackRoutedTo, 0, 100)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        (
+          (data.status == 'Open' &&
+            data.claimedByUid == null &&
+            data.claimedByName == null &&
+            data.claimedByPosition == null &&
+            data.claimedAt == null) ||
+          (data.status == 'Claimed' &&
+            data.claimedByUid is string &&
+            data.claimedByName is string &&
+            data.claimedAt is timestamp &&
+            data.expiresAt is timestamp) ||
+          (data.status == 'Resolved' && (
+            (data.claimedByUid == null &&
+              data.claimedByName == null &&
+              data.claimedByPosition == null &&
+              data.claimedAt == null) ||
+            (data.claimedByUid is string &&
+              data.claimedByName is string &&
+              data.claimedAt is timestamp)
+          ))
+        );
+    }
+
+    function isValidHelper(data, uid) {
+      let keys = ['uid', 'name', 'position', 'room', 'slots',
+                  'capabilities', 'active', 'updatedAt'];
+      return data.keys().hasAll(keys) &&
+        data.keys().hasOnly(keys) &&
+        data.uid is string && data.uid == uid &&
+        isValidString(data.name, 1, 100) &&
+        isValidString(data.position, 0, 80) &&
+        isValidString(data.room, 1, 100) &&
+        isValidStringList15(data.slots, 1, 15, 1, 100) &&
+        isValidStringList15(data.capabilities, 0, 15, 1, 100) &&
+        data.active is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidKudo(data) {
+      let keys = ['to', 'from', 'fromUid', 'message', 'createdAt'];
+      return data.keys().hasAll(keys) &&
+        data.keys().hasOnly(keys) &&
+        isValidString(data.to, 1, 100) &&
+        isValidString(data.from, 1, 100) &&
+        isValidUid(data.fromUid) &&
+        isValidString(data.message, 1, 500) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidLockdownAlert(data) {
+      let keys = ['type', 'location', 'detail', 'triggeredByUid',
+                  'triggeredByName', 'triggeredByRole', 'triggeredAt',
+                  'active', 'clearedByUid', 'clearedByName', 'clearedAt'];
+      return data.keys().hasAll(keys) &&
+        data.keys().hasOnly(keys) &&
+        data.type in ['Active', 'Drill'] &&
+        isValidString(data.location, 1, 120) &&
+        isValidString(data.detail, 0, 500) &&
+        isValidUid(data.triggeredByUid) &&
+        isValidString(data.triggeredByName, 1, 100) &&
+        data.triggeredByRole in ['admin', 'department_head'] &&
+        data.triggeredAt is timestamp &&
+        data.active is bool &&
+        (
+          (data.active == true &&
+            data.clearedByUid == null &&
+            data.clearedByName == null &&
+            data.clearedAt == null) ||
+          (data.active == false &&
+            isValidUid(data.clearedByUid) &&
+            isValidString(data.clearedByName, 1, 100) &&
+            data.clearedAt is timestamp)
+        );
+    }
+
+    function isValidUserProfile(data, uid) {
+      let allowed = ['uid', 'name', 'email', 'defaultSchoolId', 'schoolIds',
+                     'createdAt', 'updatedAt'];
+      return data.keys().hasAll(['name', 'updatedAt']) &&
+        data.keys().hasOnly(allowed) &&
+        (!('uid' in data) || (data.uid is string && data.uid == uid)) &&
+        isValidString(data.name, 1, 100) &&
+        (!('email' in data) || isValidEmail(data.email)) &&
+        (!('defaultSchoolId' in data) ||
+          data.defaultSchoolId == null ||
+          isValidDocId(data.defaultSchoolId)) &&
+        (!('schoolIds' in data) ||
+          (data.schoolIds is list && data.schoolIds.size() <= 50)) &&
+        (!('createdAt' in data) || data.createdAt is timestamp) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidGoal(data, goalId) {
+      let required = ['specific', 'measurable', 'achievable', 'relevant',
+                      'timeBound', 'progress', 'completed', 'updatedAt'];
+      let allowed = ['id', 'specific', 'measurable', 'achievable', 'relevant',
+                     'timeBound', 'progress', 'completed', 'createdAt', 'updatedAt'];
+      return data.keys().hasAll(required) &&
+        data.keys().hasOnly(allowed) &&
+        (!('id' in data) || (data.id is string && data.id == goalId)) &&
+        isValidString(data.specific, 1, 1000) &&
+        isValidString(data.measurable, 0, 1000) &&
+        isValidString(data.achievable, 0, 1000) &&
+        isValidString(data.relevant, 0, 1000) &&
+        isValidString(data.timeBound, 0, 1000) &&
+        data.progress is int &&
+        data.progress >= 0 &&
+        data.progress <= 100 &&
+        data.completed is bool &&
+        (!('createdAt' in data) || data.createdAt is timestamp) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidJournalEntry(data, entryId) {
+      let required = ['text', 'date', 'createdAt'];
+      let allowed = ['id', 'text', 'date', 'category', 'createdAt', 'updatedAt'];
+      return data.keys().hasAll(required) &&
+        data.keys().hasOnly(allowed) &&
+        (!('id' in data) || (data.id is string && data.id == entryId)) &&
+        isValidString(data.text, 1, 5000) &&
+        (data.date is timestamp || isValidString(data.date, 1, 40)) &&
+        (!('category' in data) || isValidString(data.category, 0, 80)) &&
+        data.createdAt is timestamp &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidPreferenceDoc(prefId, data) {
+      let allowed = ['enabled', 'whenAvailable', 'schoolWideAlerts',
+                     'soundEnabled', 'quietHoursEnabled', 'quietHoursStart',
+                     'quietHoursEnd', 'theme', 'reduceMotion',
+                     'defaultView', 'updatedAt'];
+      return prefId.matches("^[a-zA-Z0-9_-]{1,64}$") &&
+        data.keys().size() >= 1 &&
+        data.keys().hasOnly(allowed) &&
+        (!('enabled' in data) || data.enabled is bool) &&
+        (!('whenAvailable' in data) || data.whenAvailable is bool) &&
+        (!('schoolWideAlerts' in data) || data.schoolWideAlerts is bool) &&
+        (!('soundEnabled' in data) || data.soundEnabled is bool) &&
+        (!('quietHoursEnabled' in data) || data.quietHoursEnabled is bool) &&
+        (!('quietHoursStart' in data) ||
+          (data.quietHoursStart is string &&
+           data.quietHoursStart.matches("^([01]\\d|2[0-3]):[0-5]\\d$"))) &&
+        (!('quietHoursEnd' in data) ||
+          (data.quietHoursEnd is string &&
+           data.quietHoursEnd.matches("^([01]\\d|2[0-3]):[0-5]\\d$"))) &&
+        (!('theme' in data) || data.theme in ['light', 'dark', 'system']) &&
+        (!('reduceMotion' in data) || data.reduceMotion is bool) &&
+        (!('defaultView' in data) || isValidString(data.defaultView, 1, 32)) &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidFcmToken(tokenId, data) {
+      let allowed = ['token', 'platform', 'userAgent', 'createdAt', 'updatedAt'];
+      return tokenId.size() >= 1 &&
+        tokenId.size() <= 512 &&
+        data.keys().hasAll(['token', 'updatedAt']) &&
+        data.keys().hasOnly(allowed) &&
+        isValidString(data.token, 10, 4096) &&
+        (!('platform' in data) || isValidString(data.platform, 0, 50)) &&
+        (!('userAgent' in data) || isValidString(data.userAgent, 0, 300)) &&
+        (!('createdAt' in data) || data.createdAt is timestamp) &&
+        data.updatedAt is timestamp;
+    }
+
+    // ===============================================================
+    // 1. schoolJoinCodes/{code} — Closed to all clients (Admin SDK only)
+    // ===============================================================
+    match /schoolJoinCodes/{code} {
+      allow read, write: if false;
+    }
+
+    // ===============================================================
+    // 2. schools/{schoolId} & tenant subcollections
+    // ===============================================================
+    match /schools/{schoolId} {
+      allow read: if isActiveMember(schoolId);
+      // Schools are created atomically via Cloud Function createSchool.
+      allow create: if false;
+      allow update: if isAuthenticated() &&
+        isValidSchool(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt', 'createdBy']) &&
+        request.resource.data.updatedAt == request.time &&
+        (
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['activeLockdown']) ||
+          request.resource.data.activeLockdown == null ||
+          (
+            request.resource.data.activeLockdown.triggeredByUid == request.auth.uid &&
+            request.resource.data.activeLockdown.triggeredAt == request.time
+          )
+        ) &&
+        (
+          (isSchoolAdmin(schoolId) &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'district', 'activeLockdown', 'updatedAt'])) ||
+          (isLockdownAuthorized(schoolId) &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activeLockdown', 'updatedAt']))
+        );
+      allow delete: if false;
+
+      // -------------------------------------------------------------
+      // 3. schools/{schoolId}/adminSettings/{docId}
+      // -------------------------------------------------------------
+      match /adminSettings/{docId} {
+        allow read: if isSchoolAdmin(schoolId);
+        // Secret config (joinCode, deptHeadCodeHash) is created/rotated by Cloud Functions only.
+        allow create: if false;
+        allow update: if docId == 'config' &&
+          isSchoolAdmin(schoolId) &&
+          isValidAdminConfig(request.resource.data) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['allowedDomains', 'updatedAt']) &&
+          areImmutableFieldsUnchanged(['joinCode', 'deptHeadCodeHash']) &&
+          (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['updatedAt']) ||
+            request.resource.data.updatedAt == request.time);
+        allow delete: if false;
+      }
+
+      // -------------------------------------------------------------
+      // 4. schools/{schoolId}/members/{uid}
+      // -------------------------------------------------------------
+      match /members/{uid} {
+        // Active members of this school only (see PII trade-off note above).
+        allow read: if isActiveMember(schoolId);
+        // Membership creation is handled solely by Cloud Functions (createSchool / joinSchoolByCode).
+        allow create: if false;
+        // Note: Preventing an admin from demoting/deactivating the last active admin
+        // is not expressible safely in rules alone; Cloud Function guards that invariant.
+        allow update: if isAuthenticated() &&
+          isValidMember(request.resource.data, uid) &&
+          request.resource.data.updatedAt == request.time &&
+          (
+            // Self-service profile, presence, and pending dept-head request updates
+            (isAuthenticated() &&
+              request.auth.uid == uid &&
+              resource.data.active == true &&
+              exists(schoolPath(schoolId)) &&
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                'name', 'position', 'positionCustom', 'department', 'room',
+                'requestedDeptHead', 'deptHeadStatus',
+                'presenceStatus', 'presenceUpdatedAt', 'updatedAt'
+              ]) &&
+              areImmutableFieldsUnchanged(['uid', 'email', 'role', 'active', 'joinedAt']) &&
+              (
+                !request.resource.data.diff(resource.data).affectedKeys().hasAny(['deptHeadStatus']) ||
+                (
+                  request.resource.data.deptHeadStatus in ['none', 'pending'] &&
+                  resource.data.deptHeadStatus != 'approved' &&
+                  (request.resource.data.deptHeadStatus != 'pending' ||
+                    request.resource.data.requestedDeptHead == true)
+                )
+              ) &&
+              (
+                !request.resource.data.diff(resource.data).affectedKeys().hasAny(['presenceUpdatedAt']) ||
+                request.resource.data.presenceUpdatedAt == null ||
+                request.resource.data.presenceUpdatedAt == request.time
+              )
+            ) ||
+            // School admin management updates (role, deptHeadStatus approval, active, directory info)
+            (isSchoolAdmin(schoolId) &&
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                'role', 'deptHeadStatus', 'active', 'updatedAt',
+                'name', 'position', 'positionCustom', 'department', 'room'
+              ]) &&
+              areImmutableFieldsUnchanged([
+                'uid', 'email', 'joinedAt', 'requestedDeptHead',
+                'presenceStatus', 'presenceUpdatedAt'
+              ])
+            )
+          );
+        // Deactivate via active: false rather than deleting member docs.
+        allow delete: if false;
+      }
+
+      // -------------------------------------------------------------
+      // 5. schools/{schoolId}/rooms/{roomId}
+      // -------------------------------------------------------------
+      match /rooms/{roomId} {
+        allow read: if isActiveMember(schoolId);
+        allow create: if isActiveMember(schoolId) &&
+          isValidRoom(request.resource.data) &&
+          request.resource.data.addedByUid == request.auth.uid &&
+          request.resource.data.isStarter == false &&
+          request.resource.data.createdAt == request.time;
+        allow update: if isSchoolAdmin(schoolId) &&
+          isValidRoom(request.resource.data) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'normalized', 'category']) &&
+          areImmutableFieldsUnchanged(['addedByUid', 'addedByName', 'isStarter', 'createdAt']);
+        allow delete: if isSchoolAdmin(schoolId);
+      }
+
+      // -------------------------------------------------------------
+      // 6. schools/{schoolId}/requests/{reqId}
+      // -------------------------------------------------------------
+      match /requests/{reqId} {
+        allow read: if isActiveMember(schoolId);
+        allow create: if isActiveMember(schoolId) &&
+          isValidRequest(request.resource.data) &&
+          request.resource.data.createdByUid == request.auth.uid &&
+          request.resource.data.status == 'Open' &&
+          request.resource.data.claimedByUid == null &&
+          request.resource.data.claimedByName == null &&
+          request.resource.data.claimedByPosition == null &&
+          request.resource.data.claimedAt == null &&
+          request.resource.data.fallbackRoutedTo == null &&
+          (request.resource.data.expiresAt == null || isValidFutureExpiry(request.resource.data.expiresAt)) &&
+          request.resource.data.createdAt == request.time &&
+          request.resource.data.updatedAt == request.time;
+        allow update: if isActiveMember(schoolId) &&
+          isValidRequest(request.resource.data) &&
+          request.resource.data.updatedAt == request.time &&
+          areImmutableFieldsUnchanged([
+            'createdByUid', 'requesterName', 'requesterPosition',
+            'room', 'category', 'options', 'note', 'urgent',
+            'fallbackRoutedTo', 'createdAt'
+          ]) &&
+          (
+            // Claiming an Open request
+            (resource.data.status == 'Open' &&
+              request.resource.data.status == 'Claimed' &&
+              request.resource.data.claimedByUid == request.auth.uid &&
+              request.resource.data.claimedAt == request.time &&
+              isValidFutureExpiry(request.resource.data.expiresAt) &&
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                'status', 'claimedByUid', 'claimedByName', 'claimedByPosition',
+                'claimedAt', 'expiresAt', 'updatedAt'
+              ])
+            ) ||
+            // Resolving an Open or Claimed request (creator, claimer, or admin)
+            (resource.data.status in ['Open', 'Claimed'] &&
+              request.resource.data.status == 'Resolved' &&
+              (resource.data.createdByUid == request.auth.uid ||
+                resource.data.claimedByUid == request.auth.uid ||
+                isSchoolAdmin(schoolId)) &&
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                'status', 'expiresAt', 'updatedAt'
+              ]) &&
+              (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['expiresAt']) ||
+                isValidFutureExpiry(request.resource.data.expiresAt))
+            ) ||
+            // Unclaiming/reopening a Claimed request (creator or admin only)
+            (resource.data.status == 'Claimed' &&
+              request.resource.data.status == 'Open' &&
+              (resource.data.createdByUid == request.auth.uid ||
+                isSchoolAdmin(schoolId)) &&
+              request.resource.data.claimedByUid == null &&
+              request.resource.data.claimedByName == null &&
+              request.resource.data.claimedByPosition == null &&
+              request.resource.data.claimedAt == null &&
+              request.resource.data.expiresAt == null &&
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                'status', 'claimedByUid', 'claimedByName', 'claimedByPosition',
+                'claimedAt', 'expiresAt', 'updatedAt'
+              ])
+            )
+          );
+        // Automated 10-minute cleanup runs via Cloud Function / Firestore TTL.
+        allow delete: if isSchoolAdmin(schoolId);
+      }
+
+      // -------------------------------------------------------------
+      // 7. schools/{schoolId}/helpers/{uid}
+      // -------------------------------------------------------------
+      match /helpers/{uid} {
+        allow read: if isActiveMember(schoolId);
+        allow create: if isActiveMember(schoolId) &&
+          request.auth.uid == uid &&
+          isValidHelper(request.resource.data, uid) &&
+          request.resource.data.updatedAt == request.time;
+        allow update: if isActiveMember(schoolId) &&
+          request.auth.uid == uid &&
+          isValidHelper(request.resource.data, uid) &&
+          areImmutableFieldsUnchanged(['uid']) &&
+          request.resource.data.updatedAt == request.time;
+        allow delete: if isActiveMember(schoolId) &&
+          (request.auth.uid == uid || isSchoolAdmin(schoolId));
+      }
+
+      // -------------------------------------------------------------
+      // 8. schools/{schoolId}/kudos/{kudoId}
+      // -------------------------------------------------------------
+      match /kudos/{kudoId} {
+        allow read: if isActiveMember(schoolId);
+        allow create: if isActiveMember(schoolId) &&
+          isValidKudo(request.resource.data) &&
+          request.resource.data.fromUid == request.auth.uid &&
+          request.resource.data.createdAt == request.time;
+        allow update: if false;
+        allow delete: if isActiveMember(schoolId) &&
+          (resource.data.fromUid == request.auth.uid || isSchoolAdmin(schoolId));
+      }
+
+      // -------------------------------------------------------------
+      // 9. schools/{schoolId}/lockdownAlerts/{alertId}
+      // -------------------------------------------------------------
+      match /lockdownAlerts/{alertId} {
+        allow read: if isActiveMember(schoolId);
+        allow create: if isLockdownAuthorized(schoolId) &&
+          isValidLockdownAlert(request.resource.data) &&
+          request.resource.data.triggeredByUid == request.auth.uid &&
+          request.resource.data.triggeredByRole == memberData(schoolId).role &&
+          request.resource.data.active == true &&
+          request.resource.data.triggeredAt == request.time &&
+          request.resource.data.clearedByUid == null &&
+          request.resource.data.clearedByName == null &&
+          request.resource.data.clearedAt == null;
+        allow update: if isLockdownAuthorized(schoolId) &&
+          isValidLockdownAlert(request.resource.data) &&
+          resource.data.active == true &&
+          request.resource.data.active == false &&
+          request.resource.data.clearedByUid == request.auth.uid &&
+          request.resource.data.clearedAt == request.time &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'active', 'clearedByUid', 'clearedByName', 'clearedAt'
+          ]) &&
+          areImmutableFieldsUnchanged([
+            'type', 'location', 'detail', 'triggeredByUid',
+            'triggeredByName', 'triggeredByRole', 'triggeredAt'
+          ]);
+        // Immutable emergency audit record.
+        allow delete: if false;
+      }
+
+      // -------------------------------------------------------------
+      // 10. schools/{schoolId}/auditLogs/{logId}
+      // -------------------------------------------------------------
+      match /auditLogs/{logId} {
+        allow read: if isSchoolAdmin(schoolId);
+        // Written exclusively by Cloud Functions Admin SDK.
+        allow write: if false;
+      }
+    }
+
+    // ===============================================================
+    // 11. users/{uid} & private owner-only subcollections
+    // ===============================================================
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) &&
+        isValidUserProfile(request.resource.data, uid) &&
+        (!('schoolIds' in request.resource.data) || request.resource.data.schoolIds.size() == 0) &&
+        (!('defaultSchoolId' in request.resource.data) || request.resource.data.defaultSchoolId == null) &&
+        (!('email' in request.resource.data) ||
+          ('email' in request.auth.token &&
+           request.auth.token.email is string &&
+           request.resource.data.email == request.auth.token.email)) &&
+        (!('createdAt' in request.resource.data) || request.resource.data.createdAt == request.time) &&
+        request.resource.data.updatedAt == request.time;
+      allow update: if isOwner(uid) &&
+        isValidUserProfile(request.resource.data, uid) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'name', 'defaultSchoolId', 'updatedAt'
+        ]) &&
+        areImmutableFieldsUnchanged(['uid', 'schoolIds', 'email', 'createdAt']) &&
+        (
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['defaultSchoolId']) ||
+          request.resource.data.defaultSchoolId == null ||
+          isActiveMember(request.resource.data.defaultSchoolId)
+        ) &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+
+      match /goals/{goalId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) &&
+          isValidGoal(request.resource.data, goalId) &&
+          (!('createdAt' in request.resource.data) || request.resource.data.createdAt == request.time) &&
+          request.resource.data.updatedAt == request.time;
+        allow update: if isOwner(uid) &&
+          isValidGoal(request.resource.data, goalId) &&
+          areImmutableFieldsUnchanged(['id', 'createdAt']) &&
+          request.resource.data.updatedAt == request.time;
+        allow delete: if isOwner(uid);
+      }
+
+      match /journal/{entryId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) &&
+          isValidJournalEntry(request.resource.data, entryId) &&
+          request.resource.data.createdAt == request.time &&
+          (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt == request.time);
+        allow update: if isOwner(uid) &&
+          isValidJournalEntry(request.resource.data, entryId) &&
+          areImmutableFieldsUnchanged(['id', 'createdAt']) &&
+          (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['updatedAt']) ||
+            request.resource.data.updatedAt == request.time);
+        allow delete: if isOwner(uid);
+      }
+
+      match /preferences/{prefId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) &&
+          isValidPreferenceDoc(prefId, request.resource.data) &&
+          (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt == request.time);
+        allow update: if isOwner(uid) &&
+          isValidPreferenceDoc(prefId, request.resource.data) &&
+          (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['updatedAt']) ||
+            request.resource.data.updatedAt == request.time);
+        allow delete: if isOwner(uid);
+      }
+
+      match /fcmTokens/{tokenId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) &&
+          isValidFcmToken(tokenId, request.resource.data) &&
+          (!('createdAt' in request.resource.data) || request.resource.data.createdAt == request.time) &&
+          request.resource.data.updatedAt == request.time;
+        allow update: if isOwner(uid) &&
+          isValidFcmToken(tokenId, request.resource.data) &&
+          areImmutableFieldsUnchanged(['createdAt']) &&
+          request.resource.data.updatedAt == request.time;
+        allow delete: if isOwner(uid);
+      }
+    }
+
+    // ===============================================================
+    // 12. Default Deny Catch-All
+    // ===============================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
