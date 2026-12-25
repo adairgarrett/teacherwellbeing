@@ -18,8 +18,10 @@
   const THEME_KEY = 'fw_v3_theme';
   const QUIET_KEY = 'fw_v3_quiet_hours';
   const DEFAULT_AVAIL_KEY = 'fw_v3_default_avail_slots';
-  const PERMA_KEY = 'fw_v3_perma_responses'; // { [schoolId]: [ { email, phase, scores, domainMeans, totalMean, createdAt } ] }
-  const PERMA_WINDOW_KEY = 'fw_v3_perma_windows'; // { [schoolId]: { postOpen: bool, postOpenedAt: number|null } }
+  const PERMA_KEY = 'fw_v3_perma_responses'; // { [schoolId]: [ { email, phase: 'pre'|'mid'|'post', scores, domainMeans, totalMean, createdAt } ] }
+  const PERMA_WINDOW_KEY = 'fw_v3_perma_windows'; // { [schoolId]: { midOpen: bool, postOpen: bool, midOpenedAt, postOpenedAt } }
+  const PULSE_KEY = 'fw_v3_weekly_pulse'; // { [schoolId]: [ { email, weekKey, score, tag, updatedAt } ] }
+  const PULSE_TAGS = ['Coverage gaps', 'Student behavior', 'Workload', 'Transitions', 'Feeling supported'];
   const EAP_KEY = 'fw_v3_eap_config';
   const BELL_KEY = 'fw_v3_bell_schedule';
   const METRICS_KEY = 'fw_v3_metrics'; // response times & fulfilled counts
@@ -243,23 +245,31 @@
   function getPermaWindow() {
     const fw = fwRef();
     const all = readJson(PERMA_WINDOW_KEY, {});
-    return all[fw ? fw.getSchoolId() : 'default'] || { postOpen: false, postOpenedAt: null };
+    return all[fw ? fw.getSchoolId() : 'default'] || { midOpen: false, postOpen: false, midOpenedAt: null, postOpenedAt: null };
   }
 
-  window.togglePostAssessmentWindow = function () {
+  window.togglePermaWindow = function (phase) {
     const fw = fwRef();
     if (!fw || !fw.isAdmin()) return;
+    const key = phase === 'mid' ? 'mid' : 'post';
     const sid = fw.getSchoolId();
     const all = readJson(PERMA_WINDOW_KEY, {});
-    const cur = all[sid] || { postOpen: false, postOpenedAt: null };
-    const nextOpen = !cur.postOpen;
-    all[sid] = { postOpen: nextOpen, postOpenedAt: nextOpen ? Date.now() : cur.postOpenedAt };
+    const cur = all[sid] || { midOpen: false, postOpen: false, midOpenedAt: null, postOpenedAt: null };
+    const field = key === 'mid' ? 'midOpen' : 'postOpen';
+    const tsField = key === 'mid' ? 'midOpenedAt' : 'postOpenedAt';
+    const nextOpen = !cur[field];
+    all[sid] = { ...cur, [field]: nextOpen, [tsField]: nextOpen ? Date.now() : cur[tsField] };
     writeJson(PERMA_WINDOW_KEY, all);
     renderPermaSnapshot();
     renderAdminPermaSummary();
     if (window.showToast) {
-      window.showToast(nextOpen ? 'Post-Assessment window is now OPEN for staff.' : 'Post-Assessment window closed.', 'info');
+      const lbl = key === 'mid' ? 'Mid-Year Check-In' : 'End-of-Year Post-Assessment';
+      window.showToast(nextOpen ? `${lbl} window is now OPEN for staff.` : `${lbl} window closed.`, 'info');
     }
+  };
+
+  window.togglePostAssessmentWindow = function () {
+    window.togglePermaWindow('post');
   };
 
   function getUserPermaEntries() {
@@ -270,18 +280,27 @@
     return {
       email,
       pre: entries.find((e) => e.phase === 'pre') || null,
+      mid: entries.find((e) => e.phase === 'mid') || null,
       post: entries.find((e) => e.phase === 'post') || null
     };
   }
 
   window.openPermaModal = function (phase) {
-    currentPermaPhase = phase === 'post' ? 'post' : 'pre';
-    const { pre, post } = getUserPermaEntries();
+    currentPermaPhase = phase === 'mid' ? 'mid' : (phase === 'post' ? 'post' : 'pre');
+    const { pre, mid, post } = getUserPermaEntries();
     const win = getPermaWindow();
 
-    // Enforce survey integrity: one-time baseline Pre; Admin-gated one-time Post
+    // Enforce survey integrity: one-time Pre; Admin-gated one-time Mid-Year & Post
     if (currentPermaPhase === 'pre' && pre) {
-      if (window.showToast) window.showToast(`Pre-Assessment already completed on ${new Date(pre.createdAt).toLocaleDateString()} (locked to protect your baseline).`, 'info');
+      if (window.showToast) window.showToast(`Pre-Assessment completed on ${new Date(pre.createdAt).toLocaleDateString()} (locked to protect your baseline).`, 'info');
+      return;
+    }
+    if (currentPermaPhase === 'mid' && mid) {
+      if (window.showToast) window.showToast(`Mid-Year Check-In already completed on ${new Date(mid.createdAt).toLocaleDateString()}.`, 'info');
+      return;
+    }
+    if (currentPermaPhase === 'mid' && !win.midOpen) {
+      if (window.showToast) window.showToast('Mid-Year Check-In opens when your school administrator starts the Semester 1 window.', 'info');
       return;
     }
     if (currentPermaPhase === 'post' && post) {
@@ -289,7 +308,7 @@
       return;
     }
     if (currentPermaPhase === 'post' && !win.postOpen) {
-      if (window.showToast) window.showToast('Post-Assessment opens when your school administrator starts the evaluation window.', 'info');
+      if (window.showToast) window.showToast('End-of-Year Post-Assessment opens when your school administrator starts the final window.', 'info');
       return;
     }
 
@@ -297,10 +316,16 @@
 
     const title = document.getElementById('permaModalTitle');
     const sub = document.getElementById('permaModalSubtitle');
-    if (title) title.textContent = currentPermaPhase === 'post' ? 'Post-Use Wellbeing Snapshot' : 'Pre-Use Wellbeing Baseline';
-    if (sub) sub.textContent = currentPermaPhase === 'post'
-      ? 'One-time post snapshot. Please answer based on the past two weeks at this school. Private to your account.'
-      : 'One-time baseline (~60 sec). Locked after submitting so your true starting point is preserved. Private to your account.';
+    if (title) {
+      title.textContent = currentPermaPhase === 'mid'
+        ? 'Mid-Year Wellbeing Check-In'
+        : (currentPermaPhase === 'post' ? 'End-of-Year Post-Assessment' : 'Pre-Use Wellbeing Baseline');
+    }
+    if (sub) {
+      sub.textContent = currentPermaPhase === 'pre'
+        ? 'One-time baseline (~60 sec). Locked after submitting so your true starting point is preserved. Private to your account.'
+        : 'One-time snapshot for this evaluation wave. Please answer based on the past two weeks at this school. Private to your account.';
+    }
 
     const body = document.getElementById('permaQuestionsContainer');
     if (body) {
@@ -390,28 +415,40 @@
     window.closePermaModal();
     renderPermaSnapshot();
     renderAdminPermaSummary();
-    if (window.showToast) window.showToast(`${currentPermaPhase === 'post' ? 'Post' : 'Pre'}-assessment saved privately!`, 'success');
+    if (window.showToast) {
+      const label = currentPermaPhase === 'mid' ? 'Mid-Year Check-In' : (currentPermaPhase === 'post' ? 'Post-Assessment' : 'Pre-Assessment');
+      window.showToast(`${label} saved privately!`, 'success');
+    }
   };
 
   function renderPermaSnapshot() {
     const el = document.getElementById('myPermaSnapshot');
     const preBtn = document.getElementById('wellbeingPreBtn');
+    const midBtn = document.getElementById('wellbeingMidBtn');
     const postBtn = document.getElementById('wellbeingPostBtn');
     const profilePostBtn = document.getElementById('profilePostBtn');
-    const { pre, post } = getUserPermaEntries();
+    const { pre, mid, post } = getUserPermaEntries();
     const win = getPermaWindow();
 
     if (preBtn) {
       preBtn.disabled = Boolean(pre);
-      preBtn.textContent = pre ? 'Pre Completed ✓' : 'Take Pre-Assessment';
+      preBtn.textContent = pre ? 'Pre ✓' : 'Pre (Baseline)';
       preBtn.className = pre
         ? 'px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-500 text-xs font-semibold border border-slate-200 cursor-not-allowed'
         : 'px-2.5 py-1.5 rounded-xl bg-[#EFF5F6] text-[#001F54] text-xs font-bold border border-[#55868C]/30';
     }
+    const midLocked = Boolean(mid) || !win.midOpen;
+    if (midBtn) {
+      midBtn.disabled = midLocked;
+      midBtn.textContent = mid ? 'Mid ✓' : (win.midOpen ? 'Mid-Year' : 'Mid (Locked)');
+      midBtn.className = midLocked
+        ? 'px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-500 text-xs font-semibold border border-slate-200 cursor-not-allowed'
+        : 'px-2.5 py-1.5 rounded-xl bg-[#55868C] text-white text-xs font-bold';
+    }
     const postLocked = Boolean(post) || !win.postOpen;
     if (postBtn) {
       postBtn.disabled = postLocked;
-      postBtn.textContent = post ? 'Post Completed ✓' : (win.postOpen ? 'Take Post-Assessment' : 'Post (Not Open Yet)');
+      postBtn.textContent = post ? 'Post ✓' : (win.postOpen ? 'Post (EOY)' : 'Post (Locked)');
       postBtn.className = postLocked
         ? 'px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-500 text-xs font-semibold border border-slate-200 cursor-not-allowed'
         : 'px-2.5 py-1.5 rounded-xl bg-[#001F54] text-white text-xs font-bold';
@@ -424,33 +461,39 @@
     if (!el) return;
 
     const names = { P: 'Positive Emotion', E: 'Engagement', R: 'Relationships', M: 'Meaning', A: 'Accomplishment' };
-    if (!pre && !post) {
-      el.innerHTML = `<p class="text-xs text-slate-500">No baseline saved yet. Take the one-time Pre-Assessment to record your starting point. The Post-Assessment unlocks when your school opens its evaluation window.</p>`;
+    if (!pre && !mid && !post) {
+      el.innerHTML = `<p class="text-xs text-slate-500">No baseline saved yet. Take your one-time <strong>Pre</strong> baseline now. <strong>Mid-Year</strong> and <strong>Post</strong> unlock when your school opens each evaluation window.</p>`;
       return;
     }
     const rows = ['P', 'E', 'R', 'M', 'A'].map((d) => {
       const pVal = pre ? pre.domainMeans[d] : null;
+      const mVal = mid ? mid.domainMeans[d] : null;
       const qVal = post ? post.domainMeans[d] : null;
-      const delta = pVal != null && qVal != null ? (qVal - pVal) : null;
+      const latest = qVal != null ? qVal : (mVal != null ? mVal : pVal);
+      const parts = [];
+      if (pVal != null) parts.push(`Pre ${pVal.toFixed(1)}`);
+      if (mVal != null) parts.push(`Mid ${mVal.toFixed(1)}`);
+      if (qVal != null) parts.push(`Post ${qVal.toFixed(1)}`);
       return `
         <div class="space-y-1">
-          <div class="flex items-center justify-between text-xs">
+          <div class="flex items-center justify-between text-xs gap-2">
             <span class="font-bold text-[#0A1128]">${names[d]}</span>
-            <span class="text-[#55868C] font-semibold">
-              ${pVal != null ? `Pre: ${pVal.toFixed(1)}` : ''}${pVal != null && qVal != null ? ' • ' : ''}${qVal != null ? `Post: ${qVal.toFixed(1)}` : ''}
-              ${delta != null ? `<span class="ml-1 font-bold ${delta >= 0 ? 'text-emerald-700' : 'text-rose-700'}">(${delta >= 0 ? '+' : ''}${delta.toFixed(1)})</span>` : ''}
-            </span>
+            <span class="text-[#55868C] font-semibold whitespace-nowrap">${parts.join(' &middot; ')}</span>
           </div>
           <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden flex">
-            <div class="h-full bg-[#55868C]" style="width: ${((qVal != null ? qVal : pVal) / 5) * 100}%"></div>
+            <div class="h-full bg-[#55868C]" style="width: ${(latest / 5) * 100}%"></div>
           </div>
         </div>
       `;
     }).join('');
+    const overallParts = [];
+    if (pre) overallParts.push(`<strong>Pre ${pre.totalMean.toFixed(2)}</strong>`);
+    if (mid) overallParts.push(`<strong>Mid ${mid.totalMean.toFixed(2)}</strong>`);
+    if (post) overallParts.push(`<strong>Post ${post.totalMean.toFixed(2)}</strong>`);
     el.innerHTML = `
       <div class="space-y-2.5">${rows}</div>
       <p class="text-[11px] text-slate-500 pt-2 border-t border-slate-100">
-        Overall (1–5): ${pre ? `<strong>Pre ${pre.totalMean.toFixed(2)}</strong>` : ''}${pre && post ? ' &rarr; ' : ''}${post ? `<strong>Post ${post.totalMean.toFixed(2)}</strong>` : ''}.
+        Overall (1–5): ${overallParts.join(' &rarr; ')}.
         <em>Personal reflection snapshot inspired by Seligman&rsquo;s PERMA framework (not a clinical diagnosis).</em>
       </p>
     `;
@@ -459,48 +502,168 @@
   function computeAggregatePerma() {
     const entries = getSchoolPermaList();
     const preList = entries.filter((e) => e.phase === 'pre');
+    const midList = entries.filter((e) => e.phase === 'mid');
     const postList = entries.filter((e) => e.phase === 'post');
     function avg(list, keyFn) {
       if (!list.length) return null;
       return Number((list.reduce((s, x) => s + keyFn(x), 0) / list.length).toFixed(2));
     }
     const domains = ['P', 'E', 'R', 'M', 'A'];
-    const summary = { preCount: preList.length, postCount: postList.length, domains: {} };
+    const summary = { preCount: preList.length, midCount: midList.length, postCount: postList.length, domains: {} };
     if (preList.length >= 5) summary.preOverall = avg(preList, (x) => x.totalMean);
+    if (midList.length >= 5) summary.midOverall = avg(midList, (x) => x.totalMean);
     if (postList.length >= 5) summary.postOverall = avg(postList, (x) => x.totalMean);
     domains.forEach((d) => {
       summary.domains[d] = {
         pre: preList.length >= 5 ? avg(preList, (x) => x.domainMeans[d]) : null,
+        mid: midList.length >= 5 ? avg(midList, (x) => x.domainMeans[d]) : null,
         post: postList.length >= 5 ? avg(postList, (x) => x.domainMeans[d]) : null
       };
     });
     return summary;
   }
 
+  // Optional 1-Tap Weekly Pulse (strictly separate from PERMA, n>=5 anonymous)
+  function getIsoWeekKey(dateObj) {
+    const d = new Date(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()));
+    const dayNum = d.getUTCDay() || 7;
+    d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+    const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+    return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+  }
+
+  let selectedPulseTag = '';
+  let selectedPulseCtx = '';
+
+  function getPulseContext() {
+    const fw = fwRef();
+    const m = fw && fw.getMember();
+    const email = m ? m.email.toLowerCase() : '__guest__';
+    return `${fw ? fw.getSchoolId() : 'default'}|${email}|${getIsoWeekKey(new Date())}`;
+  }
+
+  window.selectPulseTag = function (tag, btn) {
+    const ctx = getPulseContext();
+    if (selectedPulseCtx !== ctx) {
+      selectedPulseCtx = ctx;
+      selectedPulseTag = '';
+    }
+    selectedPulseTag = selectedPulseTag === tag ? '' : tag;
+    document.querySelectorAll('.pulse-tag-btn').forEach((b) => {
+      const active = b.getAttribute('data-tag') === selectedPulseTag;
+      b.className = active
+        ? 'pulse-tag-btn px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#26413C] text-white border border-[#26413C]'
+        : 'pulse-tag-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-[#EFF5F6]';
+    });
+  };
+
+  window.submitWeeklyPulse = function (score) {
+    const fw = fwRef();
+    const sid = fw ? fw.getSchoolId() : 'default';
+    const m = fw && fw.getMember();
+    const email = m ? m.email.toLowerCase() : '__guest__';
+    const weekKey = getIsoWeekKey(new Date());
+    const ctx = `${sid}|${email}|${weekKey}`;
+    if (selectedPulseCtx !== ctx) {
+      selectedPulseCtx = ctx;
+      selectedPulseTag = '';
+    }
+    const all = readJson(PULSE_KEY, {});
+    if (!all[sid]) all[sid] = [];
+    all[sid] = all[sid].filter((e) => !(e.email === email && e.weekKey === weekKey));
+    all[sid].push({ email, weekKey, score: Number(score), tag: selectedPulseTag || '', updatedAt: Date.now() });
+    writeJson(PULSE_KEY, all);
+    renderWeeklyPulseUI();
+    renderAdminPermaSummary();
+    if (window.showToast) window.showToast('Anonymous weekly pulse saved. Thank you!', 'success');
+  };
+
+  function getWeeklyPulseAggregate(weekKey) {
+    const fw = fwRef();
+    const sid = fw ? fw.getSchoolId() : 'default';
+    const list = (readJson(PULSE_KEY, {})[sid] || []).filter((e) => e.weekKey === weekKey);
+    const mean = list.length >= 5 ? Number((list.reduce((s, e) => s + e.score, 0) / list.length).toFixed(2)) : null;
+    const tagCounts = {};
+    if (list.length >= 5) {
+      list.forEach((e) => { if (e.tag) tagCounts[e.tag] = (tagCounts[e.tag] || 0) + 1; });
+    }
+    const topTag = Object.entries(tagCounts).sort((a, b) => b[1] - a[1])[0];
+    return { weekKey, count: list.length, mean, topTag: topTag ? topTag[0] : '' };
+  }
+
+  function renderWeeklyPulseUI() {
+    const box = document.getElementById('weeklyPulseWidget');
+    if (!box) return;
+    const fw = fwRef();
+    const sid = fw ? fw.getSchoolId() : 'default';
+    const m = fw && fw.getMember();
+    const email = m ? m.email.toLowerCase() : '__guest__';
+    const weekKey = getIsoWeekKey(new Date());
+    const ctx = `${sid}|${email}|${weekKey}`;
+    const mine = (readJson(PULSE_KEY, {})[sid] || []).find((e) => e.email === email && e.weekKey === weekKey);
+    if (selectedPulseCtx !== ctx) {
+      selectedPulseCtx = ctx;
+      selectedPulseTag = (mine && mine.tag) ? mine.tag : '';
+    }
+
+    const labels = { 1: 'Drained', 2: 'Stretched', 3: 'Steady', 4: 'Good', 5: 'Energized' };
+    box.innerHTML = `
+      <div class="grid grid-cols-5 gap-1.5">
+        ${[1, 2, 3, 4, 5].map((n) => `
+          <button type="button" onclick="submitWeeklyPulse(${n})"
+            class="py-2 rounded-xl border text-center transition-colors ${mine && mine.score === n ? 'bg-[#001F54] text-white border-[#001F54] font-extrabold' : 'bg-white text-[#0A1128] border-slate-200 hover:bg-[#EFF5F6] font-bold'}">
+            <span class="block text-sm">${n}</span>
+            <span class="block text-[9px] font-medium opacity-85">${labels[n]}</span>
+          </button>
+        `).join('')}
+      </div>
+      <div class="flex flex-wrap gap-1.5 pt-1">
+        ${PULSE_TAGS.map((t) => `
+          <button type="button" data-tag="${esc(t)}" onclick="selectPulseTag('${esc(t)}', this)"
+            class="pulse-tag-btn px-2.5 py-1 rounded-full text-[11px] font-semibold border ${selectedPulseTag === t ? 'bg-[#26413C] text-white border-[#26413C]' : 'bg-white text-slate-600 border-slate-200 hover:bg-[#EFF5F6]'}">${esc(t)}</button>
+        `).join('')}
+      </div>
+      <p class="text-[11px] text-slate-500">${mine ? `Recorded for ${weekKey} (${mine.score}/5${mine.tag ? ' • ' + esc(mine.tag) : ''}). Tap any number to update.` : `Optional &amp; anonymous (${weekKey}). Kept separate from your PERMA snapshots.`}</p>
+    `;
+  }
+
   function renderAdminPermaSummary() {
     const el = document.getElementById('adminPermaAggregate');
+    const midBtn = document.getElementById('adminToggleMidWindowBtn');
     const winBtn = document.getElementById('adminTogglePostWindowBtn');
     const win = getPermaWindow();
-    if (winBtn) {
-      winBtn.textContent = win.postOpen ? 'Close Post-Assessment Window' : 'Open Post-Assessment Window';
-      winBtn.className = win.postOpen
+    if (midBtn) {
+      midBtn.textContent = win.midOpen ? 'Close Mid-Year Window' : 'Open Mid-Year Window';
+      midBtn.className = win.midOpen
         ? 'px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-bold whitespace-nowrap'
         : 'px-3 py-1.5 rounded-xl bg-[#55868C] text-white text-xs font-bold whitespace-nowrap';
     }
+    if (winBtn) {
+      winBtn.textContent = win.postOpen ? 'Close Post Window' : 'Open Post Window';
+      winBtn.className = win.postOpen
+        ? 'px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-bold whitespace-nowrap'
+        : 'px-3 py-1.5 rounded-xl bg-[#26413C] text-white text-xs font-bold whitespace-nowrap';
+    }
     if (!el) return;
     const agg = computeAggregatePerma();
-    const winStatus = `<p class="text-[11px] font-semibold mb-2 ${win.postOpen ? 'text-emerald-700' : 'text-slate-500'}">Evaluation Window: ${win.postOpen ? 'Post-Assessment is OPEN to staff' : 'Post-Assessment is currently LOCKED (recommended: open after 4–8 weeks of use)'}</p>`;
-    if (agg.preCount < 5 && agg.postCount < 5) {
-      el.innerHTML = winStatus + `<p class="text-xs text-slate-500">Collecting anonymous responses — school-wide averages unlock at <strong>5 respondents</strong> to protect privacy (currently ${agg.preCount} pre, ${agg.postCount} post).</p>`;
+    const weekAgg = getWeeklyPulseAggregate(getIsoWeekKey(new Date()));
+    const statusLine = `<p class="text-[11px] font-semibold mb-2 text-slate-600">Windows: <strong>Pre</strong> (open at signup) &middot; <strong>Mid-Year</strong> (${win.midOpen ? '<span class="text-emerald-700">OPEN</span>' : 'locked'}) &middot; <strong>Post</strong> (${win.postOpen ? '<span class="text-emerald-700">OPEN</span>' : 'locked'})</p>`;
+    const pulseLine = weekAgg.count >= 5
+      ? `<p class="text-xs text-[#26413C] bg-[#EDF3EF] border border-[#5B7F70]/25 rounded-xl px-3 py-2 mb-2"><strong>This Week&rsquo;s Anonymous Pulse (${weekAgg.weekKey}):</strong> ${weekAgg.mean}/5 across ${weekAgg.count} staff${weekAgg.topTag ? ` &middot; Top note: <strong>${esc(weekAgg.topTag)}</strong>` : ''}</p>`
+      : `<p class="text-[11px] text-slate-500 mb-2">Weekly Pulse (${weekAgg.weekKey}): ${weekAgg.count} of 5 anonymous responses needed to display average.</p>`;
+
+    if (agg.preCount < 5 && agg.midCount < 5 && agg.postCount < 5) {
+      el.innerHTML = statusLine + pulseLine + `<p class="text-xs text-slate-500">PERMA waves unlock at <strong>5 respondents</strong> each to protect privacy (currently ${agg.preCount} pre, ${agg.midCount} mid, ${agg.postCount} post).</p>`;
       return;
     }
     const labels = { P: 'Positive Emotion', E: 'Engagement', R: 'Relationships', M: 'Meaning', A: 'Accomplishment' };
-    el.innerHTML = winStatus + `
-      <p class="text-xs text-slate-600 mb-2"><strong>Aggregate Responses:</strong> ${agg.preCount} Pre &nbsp;|&nbsp; ${agg.postCount} Post</p>
+    el.innerHTML = statusLine + pulseLine + `
+      <p class="text-xs text-slate-600 mb-2"><strong>PERMA Responses:</strong> ${agg.preCount} Pre &nbsp;|&nbsp; ${agg.midCount} Mid &nbsp;|&nbsp; ${agg.postCount} Post</p>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
         ${['P', 'E', 'R', 'M', 'A'].map((d) => {
           const item = agg.domains[d];
-          return `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between"><span>${labels[d]}</span><span class="font-bold text-[#001F54]">${item.pre != null ? 'Pre ' + item.pre : '—'} / ${item.post != null ? 'Post ' + item.post : '—'}</span></div>`;
+          return `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between gap-2"><span>${labels[d]}</span><span class="font-bold text-[#001F54] whitespace-nowrap">${item.pre != null ? 'Pre ' + item.pre : '—'} / ${item.mid != null ? 'Mid ' + item.mid : '—'} / ${item.post != null ? 'Post ' + item.post : '—'}</span></div>`;
         }).join('')}
       </div>
     `;
@@ -896,20 +1059,26 @@
       .map(([k, v]) => `<tr><td style="padding:6pt 10pt;border:1pt solid #CBD5E1;">${esc(k)}</td><td style="padding:6pt 10pt;border:1pt solid #CBD5E1;font-weight:bold;">${v}</td></tr>`)
       .join('') || `<tr><td colspan="2" style="padding:6pt 10pt;border:1pt solid #CBD5E1;color:#64748B;">No fulfilled requests logged yet.</td></tr>`;
 
-    const permaSection = (agg.preCount >= 5 || agg.postCount >= 5)
+    const permaSection = (agg.preCount >= 5 || agg.midCount >= 5 || agg.postCount >= 5)
       ? `<table style="width:100%;border-collapse:collapse;margin-top:8pt;">
           <tr style="background:#EDF3EF;color:#26413C;font-weight:bold;">
             <td style="padding:6pt 10pt;border:1pt solid #CBD5E1;">PERMA Domain</td>
-            <td style="padding:6pt 10pt;border:1pt solid #CBD5E1;">Pre Mean (n=${agg.preCount})</td>
-            <td style="padding:6pt 10pt;border:1pt solid #CBD5E1;">Post Mean (n=${agg.postCount})</td>
+            <td style="padding:6pt 10pt;border:1pt solid #CBD5E1;">Pre (n=${agg.preCount})</td>
+            <td style="padding:6pt 10pt;border:1pt solid #CBD5E1;">Mid-Year (n=${agg.midCount})</td>
+            <td style="padding:6pt 10pt;border:1pt solid #CBD5E1;">Post (n=${agg.postCount})</td>
           </tr>
           ${['P', 'E', 'R', 'M', 'A'].map((d) => {
             const label = { P: 'Positive Emotion', E: 'Engagement', R: 'Relationships', M: 'Meaning', A: 'Accomplishment' }[d];
             const item = agg.domains[d];
-            return `<tr><td style="padding:6pt 10pt;border:1pt solid #CBD5E1;">${label}</td><td style="padding:6pt 10pt;border:1pt solid #CBD5E1;">${item.pre != null ? item.pre : 'n<5'}</td><td style="padding:6pt 10pt;border:1pt solid #CBD5E1;">${item.post != null ? item.post : 'n<5'}</td></tr>`;
+            return `<tr><td style="padding:6pt 10pt;border:1pt solid #CBD5E1;">${label}</td><td style="padding:6pt 10pt;border:1pt solid #CBD5E1;">${item.pre != null ? item.pre : 'n<5'}</td><td style="padding:6pt 10pt;border:1pt solid #CBD5E1;">${item.mid != null ? item.mid : 'n<5'}</td><td style="padding:6pt 10pt;border:1pt solid #CBD5E1;">${item.post != null ? item.post : 'n<5'}</td></tr>`;
           }).join('')}
         </table>`
-      : `<p style="font-size:10pt;color:#5E6B66;"><em>Hidden to protect privacy until at least 5 educators complete the Pre or Post survey (currently ${agg.preCount} pre, ${agg.postCount} post).</em></p>`;
+      : `<p style="font-size:10pt;color:#5E6B66;"><em>Hidden to protect privacy until at least 5 educators complete a wave (currently ${agg.preCount} pre, ${agg.midCount} mid, ${agg.postCount} post).</em></p>`;
+
+    const weekAgg = getWeeklyPulseAggregate(getIsoWeekKey(new Date()));
+    const pulseSummaryHtml = weekAgg.count >= 5
+      ? `<p style="font-size:10pt;color:#26413C;"><strong>Current Weekly Pulse (${weekAgg.weekKey}):</strong> ${weekAgg.mean}/5 across ${weekAgg.count} educators${weekAgg.topTag ? ` (top note: ${esc(weekAgg.topTag)})` : ''}.</p>`
+      : `<p style="font-size:10pt;color:#5E6B66;"><em>Weekly Pulse (${weekAgg.weekKey}): hidden until 5 anonymous responses are logged (${weekAgg.count} of 5 so far).</em></p>`;
 
     return `
       <div style="font-family:Georgia,serif;max-width:780px;color:#1F2B28;line-height:1.5;">
@@ -939,8 +1108,9 @@
         <h2 style="color:#26413C;margin-top:16pt;">Registered Staff by Position (Counts Only)</h2>
         <table style="width:100%;border-collapse:collapse;">${posRows}</table>
 
-        <h2 style="color:#26413C;margin-top:16pt;">Anonymized PERMA Pre vs. Post Wellbeing Snapshot (1–5 Scale)</h2>
+        <h2 style="color:#26413C;margin-top:16pt;">Anonymized PERMA Pre / Mid-Year / Post Snapshot (1–5 Scale)</h2>
         ${permaSection}
+        ${pulseSummaryHtml}
         <p style="font-size:8.5pt;color:#64748B;margin-top:16pt;">FacultyWell — Research Framework: Dr. Angela Adair, Ph.D., Educational Leadership &amp; Program Evaluation.</p>
       </div>
     `;
@@ -1002,13 +1172,15 @@
     const school = fw && fw.getSchool();
     const entries = getSchoolPermaList();
     const preEntries = entries.filter((e) => e.phase === 'pre');
+    const midEntries = entries.filter((e) => e.phase === 'mid');
     const postEntries = entries.filter((e) => e.phase === 'post');
     const eligible = [
       ...(preEntries.length >= 5 ? preEntries : []),
+      ...(midEntries.length >= 5 ? midEntries : []),
       ...(postEntries.length >= 5 ? postEntries : [])
     ];
     if (!eligible.length) {
-      if (window.showToast) window.showToast(`Needs at least 5 responses in Pre or Post to export anonymized data (${preEntries.length} pre, ${postEntries.length} post).`, 'info');
+      if (window.showToast) window.showToast(`Needs at least 5 responses in a wave to export anonymized data (${preEntries.length} pre, ${midEntries.length} mid, ${postEntries.length} post).`, 'info');
       return;
     }
     const membersByEmail = {};
@@ -1126,12 +1298,20 @@
       allPerma[sid] = allPerma[sid].filter((e) => e.email !== email);
       writeJson(PERMA_KEY, allPerma);
     }
+    const allPulse = readJson(PULSE_KEY, {});
+    if (allPulse[sid]) {
+      allPulse[sid] = allPulse[sid].filter((e) => e.email !== email);
+      writeJson(PULSE_KEY, allPulse);
+    }
+    selectedPulseTag = '';
+    selectedPulseCtx = '';
     localStorage.removeItem(DEFAULT_AVAIL_KEY);
     if (window.persistState) window.persistState();
     if (window.fwRefreshAllUI) window.fwRefreshAllUI();
     renderPermaSnapshot();
+    renderWeeklyPulseUI();
     renderAdminPermaSummary();
-    if (window.showToast) window.showToast('Your private goals, journal, and PERMA entries were deleted.', 'info');
+    if (window.showToast) window.showToast('Your private goals, journal, PERMA, and pulse entries were deleted.', 'info');
   };
 
   function updateQuickCoverButton() {
@@ -1145,6 +1325,7 @@
   function refreshWellnessUI() {
     hydrateQuietHoursUI();
     renderPermaSnapshot();
+    renderWeeklyPulseUI();
     renderAdminPermaSummary();
     renderEapResources();
     renderBellScheduleUI();

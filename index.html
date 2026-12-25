@@ -1642,14 +1642,25 @@
               </div>
               <div class="flex gap-1.5 flex-wrap">
                 <button type="button" id="wellbeingPreBtn" onclick="openPermaModal('pre')"
-                  class="px-2.5 py-1.5 rounded-xl bg-[#EFF5F6] text-[#001F54] text-xs font-bold border border-[#55868C]/30">Take
-                  Pre-Assessment</button>
+                  class="px-2.5 py-1.5 rounded-xl bg-[#EFF5F6] text-[#001F54] text-xs font-bold border border-[#55868C]/30">Pre
+                  (Baseline)</button>
+                <button type="button" id="wellbeingMidBtn" onclick="openPermaModal('mid')"
+                  class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-500 text-xs font-semibold border border-slate-200 cursor-not-allowed">Mid
+                  (Locked)</button>
                 <button type="button" id="wellbeingPostBtn" onclick="openPermaModal('post')"
                   class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-500 text-xs font-semibold border border-slate-200 cursor-not-allowed">Post
-                  (Not Open Yet)</button>
+                  (Locked)</button>
               </div>
             </div>
             <div id="myPermaSnapshot" class="space-y-2"></div>
+            <div class="pt-4 border-t border-slate-200 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <h4 class="text-xs font-bold text-[#0A1128]">Optional 1-Tap Weekly Pulse</h4>
+                <span class="text-[10px] text-[#55868C] font-semibold">5 seconds</span>
+              </div>
+              <p class="text-[11px] text-[#627282]">How is your energy/bandwidth this week? Completely voluntary and anonymous in school totals (n&ge;5).</p>
+              <div id="weeklyPulseWidget" class="space-y-2"></div>
+            </div>
           </div>
 
           <div class="glass-card rounded-3xl p-6 sm:p-7 border border-slate-200 space-y-4">
@@ -2466,9 +2477,12 @@
                 private).</p>
             </div>
             <div class="flex gap-2 flex-wrap">
-              <button type="button" id="adminTogglePostWindowBtn" onclick="togglePostAssessmentWindow()"
+              <button type="button" id="adminToggleMidWindowBtn" onclick="togglePermaWindow('mid')"
                 class="px-3 py-1.5 rounded-xl bg-[#55868C] text-white text-xs font-bold whitespace-nowrap">Open
-                Post-Assessment Window</button>
+                Mid-Year Window</button>
+              <button type="button" id="adminTogglePostWindowBtn" onclick="togglePostAssessmentWindow()"
+                class="px-3 py-1.5 rounded-xl bg-[#26413C] text-white text-xs font-bold whitespace-nowrap">Open
+                Post Window</button>
               <button type="button" onclick="openImpactReportGoogleDocs()"
                 class="px-3 py-2 rounded-xl bg-[#001F54] text-white text-xs font-bold whitespace-nowrap">Google
                 Docs</button>
