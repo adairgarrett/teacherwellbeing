@@ -162,7 +162,19 @@
       background: #55868C;
     }
 
-    /* Print styles for SMART goals */
+    /* Solid dark iPhone safe-area padding pushes school name & alert count comfortably below status-bar haze */
+    #fwTopHeader {
+      padding-top: calc(env(safe-area-inset-top, 0px) + 18px);
+      padding-bottom: 10px;
+    }
+    @media (min-width: 1024px) {
+      #fwTopHeader {
+        padding-top: 6px;
+        padding-bottom: 6px;
+      }
+    }
+
+    /* Solid dark iPhone safe-area backdrop prevents white/cream overscroll haze */
     @media print {
       body * {
         visibility: hidden;
@@ -440,9 +452,9 @@
 
 <body class="min-h-screen flex flex-col antialiased selection:bg-brand-accent selection:text-white">
 
-  <!-- TOP ANNOUNCEMENT BAR (Extends seamlessly behind iPhone notch / status bar) -->
-  <header class="bg-[#1B2E2B] text-white text-xs border-b border-[#26413C]" style="padding-top: env(safe-area-inset-top, 0px);">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-1.5 flex items-center justify-between gap-2">
+  <!-- TOP ANNOUNCEMENT BAR (Solid dark band pushing school name & alerts comfortably below iPhone status-bar haze) -->
+  <header id="fwTopHeader" class="bg-[#1B2E2B] text-white text-xs border-b border-[#26413C]">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 min-w-0">
         <span id="syncModeBadge"
           class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/30 whitespace-nowrap flex-shrink-0">

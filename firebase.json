@@ -1,7 +1,22 @@
 {
   "firestore": {
     "rules": "firestore.rules",
-    "indexes": "firestore.indexes.json"
+    "indexes": "firestore.indexes.json",
+    "location": "us-east1"
+  },
+  "auth": {
+    "providers": {
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "FacultyWell",
+        "supportEmail": "garrett.resilience.research@gmail.com",
+        "authorizedRedirectUris": [
+          "https://faculty-well.firebaseapp.com/__/auth/handler",
+          "https://adairgarrett.github.io/teacherwellbeing/",
+          "http://localhost:8000"
+        ]
+      }
+    }
   },
   "functions": [
     {
