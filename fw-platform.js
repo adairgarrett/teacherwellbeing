@@ -847,7 +847,7 @@
       return;
     }
 
-    const room = rawRoom ? addRoomToSchool(rawRoom) : '';
+    const room = rawRoom ? (fw.mode === 'firebase' ? formatRoomLabel(rawRoom) : addRoomToSchool(rawRoom)) : '';
 
     if (mode === 'create') {
       const newSchoolName = (document.getElementById('loginNewSchoolName').value || '').trim();

@@ -400,6 +400,7 @@
       });
     },
     async addRoom(schoolId, loc) {
+      if (!auth.currentUser) return;
       await fsMod.addDoc(fsMod.collection(db, 'schools', schoolId, 'rooms'), {
         name: loc.name,
         normalized: String(loc.normalized || loc.name).toLowerCase(),

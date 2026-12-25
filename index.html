@@ -1640,12 +1640,13 @@
                 <p class="text-[11px] text-[#627282]">Private to your account — administrators cannot see individual
                   scores.</p>
               </div>
-              <div class="flex gap-1.5">
-                <button type="button" onclick="openPermaModal('pre')"
-                  class="px-2.5 py-1.5 rounded-xl bg-[#EFF5F6] text-[#001F54] text-xs font-bold border border-[#55868C]/30">Pre
-                  Check-In</button>
-                <button type="button" onclick="openPermaModal('post')"
-                  class="px-2.5 py-1.5 rounded-xl bg-[#001F54] text-white text-xs font-bold">Post Check-In</button>
+              <div class="flex gap-1.5 flex-wrap">
+                <button type="button" id="wellbeingPreBtn" onclick="openPermaModal('pre')"
+                  class="px-2.5 py-1.5 rounded-xl bg-[#EFF5F6] text-[#001F54] text-xs font-bold border border-[#55868C]/30">Take
+                  Pre-Assessment</button>
+                <button type="button" id="wellbeingPostBtn" onclick="openPermaModal('post')"
+                  class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-500 text-xs font-semibold border border-slate-200 cursor-not-allowed">Post
+                  (Not Open Yet)</button>
               </div>
             </div>
             <div id="myPermaSnapshot" class="space-y-2"></div>
@@ -2465,6 +2466,9 @@
                 private).</p>
             </div>
             <div class="flex gap-2 flex-wrap">
+              <button type="button" id="adminTogglePostWindowBtn" onclick="togglePostAssessmentWindow()"
+                class="px-3 py-1.5 rounded-xl bg-[#55868C] text-white text-xs font-bold whitespace-nowrap">Open
+                Post-Assessment Window</button>
               <button type="button" onclick="openImpactReportGoogleDocs()"
                 class="px-3 py-2 rounded-xl bg-[#001F54] text-white text-xs font-bold whitespace-nowrap">Google
                 Docs</button>
@@ -5184,9 +5188,9 @@
         <div class="pt-3 border-t border-slate-200 space-y-2">
           <p class="text-[11px] font-bold text-[#55868C] uppercase tracking-wider">Wellbeing &amp; Personal Privacy</p>
           <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="closeProfileModal(); openPermaModal('post')"
-              class="px-3 py-1.5 rounded-xl bg-[#EFF5F6] text-[#001F54] text-xs font-bold border border-[#55868C]/30">Take
-              Post Check-In</button>
+            <button type="button" id="profilePostBtn" onclick="closeProfileModal(); openPermaModal('post')"
+              class="px-3 py-1.5 rounded-xl bg-[#EFF5F6] text-[#001F54] text-xs font-bold border border-[#55868C]/30">Post
+              (Locked Until Window Opens)</button>
             <button type="button" onclick="exportMyPersonalData()"
               class="px-3 py-1.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50">Export
               My Data (Google Docs)</button>

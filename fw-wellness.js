@@ -18,7 +18,8 @@
   const THEME_KEY = 'fw_v3_theme';
   const QUIET_KEY = 'fw_v3_quiet_hours';
   const DEFAULT_AVAIL_KEY = 'fw_v3_default_avail_slots';
-  const PERMA_KEY = 'fw_v3_perma_responses'; // { [schoolId]: [ { uidHash, email, phase, scores, domainMeans, totalMean, createdAt } ] }
+  const PERMA_KEY = 'fw_v3_perma_responses'; // { [schoolId]: [ { email, phase, scores, domainMeans, totalMean, createdAt } ] }
+  const PERMA_WINDOW_KEY = 'fw_v3_perma_windows'; // { [schoolId]: { postOpen: bool, postOpenedAt: number|null } }
   const EAP_KEY = 'fw_v3_eap_config';
   const BELL_KEY = 'fw_v3_bell_schedule';
   const METRICS_KEY = 'fw_v3_metrics'; // response times & fulfilled counts
@@ -26,25 +27,26 @@
   const ESCALATE_URGENT_MS = 60 * 1000;
   const ESCALATE_STANDARD_MS = 3 * 60 * 1000;
 
-  // 10-item plain-language educator survey inspired by Seligman's PERMA framework
-  // 5-point balanced Likert scale, single-concept statements, non-clinical.
+  // 10-item single-concept educator survey inspired by Seligman's PERMA framework.
+  // Uniform reference frame ("Over the past two weeks at this school..."),
+  // zero double-barreled clauses, no cross-domain bleed, role-inclusive wording.
   const PERMA_ITEMS = [
-    { id: 'P1', domain: 'P', domainName: 'Positive Emotion', text: 'During a typical school week, I experience moments of calm or joy at work.' },
-    { id: 'P2', domain: 'P', domainName: 'Positive Emotion', text: 'I generally feel hopeful about how this school year is going.' },
-    { id: 'E1', domain: 'E', domainName: 'Engagement', text: 'I feel focused and absorbed during meaningful parts of my work.' },
-    { id: 'E2', domain: 'E', domainName: 'Engagement', text: 'I can reset my focus after a demanding part of the day.' },
-    { id: 'R1', domain: 'R', domainName: 'Relationships', text: 'I feel comfortable asking a colleague for quick help when I need a break.' },
-    { id: 'R2', domain: 'R', domainName: 'Relationships', text: 'I feel supported by the people I work with at this school.' },
-    { id: 'M1', domain: 'M', domainName: 'Meaning', text: 'The work I do here feels meaningful and worthwhile.' },
-    { id: 'M2', domain: 'M', domainName: 'Meaning', text: 'My daily work aligns with why I chose to work in education.' },
-    { id: 'A1', domain: 'A', domainName: 'Accomplishment', text: 'I feel a sense of progress toward goals that matter to me.' },
-    { id: 'A2', domain: 'A', domainName: 'Accomplishment', text: 'I am able to keep realistic boundaries that help me do my job well.' }
+    { id: 'P1', domain: 'P', domainName: 'Positive Emotion', text: 'I felt joyful at work.' },
+    { id: 'P2', domain: 'P', domainName: 'Positive Emotion', text: 'I felt hopeful about the school year.' },
+    { id: 'E1', domain: 'E', domainName: 'Engagement', text: 'I felt fully focused on my work.' },
+    { id: 'E2', domain: 'E', domainName: 'Engagement', text: 'I was able to regain focus after a demanding moment.' },
+    { id: 'R1', domain: 'R', domainName: 'Relationships', text: 'I felt comfortable asking a colleague for help when I needed it.' },
+    { id: 'R2', domain: 'R', domainName: 'Relationships', text: 'I felt supported by my coworkers.' },
+    { id: 'M1', domain: 'M', domainName: 'Meaning', text: 'My work felt meaningful.' },
+    { id: 'M2', domain: 'M', domainName: 'Meaning', text: 'My daily work felt connected to a larger purpose.' },
+    { id: 'A1', domain: 'A', domainName: 'Accomplishment', text: 'I made progress toward my work goals.' },
+    { id: 'A2', domain: 'A', domainName: 'Accomplishment', text: 'I was able to maintain healthy boundaries between work and personal time.' }
   ];
 
   const LIKERT_OPTIONS = [
     { val: 1, label: 'Strongly Disagree' },
     { val: 2, label: 'Disagree' },
-    { val: 3, label: 'Neutral' },
+    { val: 3, label: 'Neither Agree nor Disagree' },
     { val: 4, label: 'Agree' },
     { val: 5, label: 'Strongly Agree' }
   ];
@@ -238,20 +240,72 @@
     writeJson(PERMA_KEY, all);
   }
 
+  function getPermaWindow() {
+    const fw = fwRef();
+    const all = readJson(PERMA_WINDOW_KEY, {});
+    return all[fw ? fw.getSchoolId() : 'default'] || { postOpen: false, postOpenedAt: null };
+  }
+
+  window.togglePostAssessmentWindow = function () {
+    const fw = fwRef();
+    if (!fw || !fw.isAdmin()) return;
+    const sid = fw.getSchoolId();
+    const all = readJson(PERMA_WINDOW_KEY, {});
+    const cur = all[sid] || { postOpen: false, postOpenedAt: null };
+    const nextOpen = !cur.postOpen;
+    all[sid] = { postOpen: nextOpen, postOpenedAt: nextOpen ? Date.now() : cur.postOpenedAt };
+    writeJson(PERMA_WINDOW_KEY, all);
+    renderPermaSnapshot();
+    renderAdminPermaSummary();
+    if (window.showToast) {
+      window.showToast(nextOpen ? 'Post-Assessment window is now OPEN for staff.' : 'Post-Assessment window closed.', 'info');
+    }
+  };
+
+  function getUserPermaEntries() {
+    const fw = fwRef();
+    const m = fw && fw.getMember();
+    const email = m ? m.email.toLowerCase() : '__guest__';
+    const entries = getSchoolPermaList().filter((e) => e.email === email);
+    return {
+      email,
+      pre: entries.find((e) => e.phase === 'pre') || null,
+      post: entries.find((e) => e.phase === 'post') || null
+    };
+  }
+
   window.openPermaModal = function (phase) {
     currentPermaPhase = phase === 'post' ? 'post' : 'pre';
+    const { pre, post } = getUserPermaEntries();
+    const win = getPermaWindow();
+
+    // Enforce survey integrity: one-time baseline Pre; Admin-gated one-time Post
+    if (currentPermaPhase === 'pre' && pre) {
+      if (window.showToast) window.showToast(`Pre-Assessment already completed on ${new Date(pre.createdAt).toLocaleDateString()} (locked to protect your baseline).`, 'info');
+      return;
+    }
+    if (currentPermaPhase === 'post' && post) {
+      if (window.showToast) window.showToast(`Post-Assessment already completed on ${new Date(post.createdAt).toLocaleDateString()}.`, 'info');
+      return;
+    }
+    if (currentPermaPhase === 'post' && !win.postOpen) {
+      if (window.showToast) window.showToast('Post-Assessment opens when your school administrator starts the evaluation window.', 'info');
+      return;
+    }
+
     currentPermaAnswers = {};
 
     const title = document.getElementById('permaModalTitle');
     const sub = document.getElementById('permaModalSubtitle');
-    if (title) title.textContent = currentPermaPhase === 'post' ? 'Post-Use Wellbeing Check-In' : 'Quick Pre-Use Wellbeing Snapshot';
+    if (title) title.textContent = currentPermaPhase === 'post' ? 'Post-Use Wellbeing Snapshot' : 'Pre-Use Wellbeing Baseline';
     if (sub) sub.textContent = currentPermaPhase === 'post'
-      ? 'Compare how you feel now after using FacultyWell. Private to your account.'
-      : 'Takes about 60 seconds. Private to your account — admins see school totals only once 5+ staff respond.';
+      ? 'One-time post snapshot. Please answer based on the past two weeks at this school. Private to your account.'
+      : 'One-time baseline (~60 sec). Locked after submitting so your true starting point is preserved. Private to your account.';
 
     const body = document.getElementById('permaQuestionsContainer');
     if (body) {
-      body.innerHTML = PERMA_ITEMS.map((item, idx) => `
+      const stem = `<div class="px-3 py-2 rounded-xl bg-[#EDF3EF] border border-[#5B7F70]/25 text-xs font-bold text-[#26413C]">Over the past two weeks at this school&hellip;</div>`;
+      body.innerHTML = stem + PERMA_ITEMS.map((item, idx) => `
         <div class="p-3 rounded-2xl bg-white border border-slate-200 space-y-2">
           <p class="text-xs font-bold text-[#0A1128] leading-snug">
             <span class="text-[#55868C] mr-1">${idx + 1}.</span>${esc(item.text)}
@@ -261,14 +315,16 @@
               <button type="button" data-q="${item.id}" data-val="${opt.val}" onclick="selectPermaAnswer('${item.id}', ${opt.val}, this)"
                 class="perma-likert-btn py-1.5 px-1 rounded-xl border border-slate-200 bg-slate-50 text-[10px] font-semibold text-slate-600 hover:bg-[#EFF5F6] transition-colors text-center leading-tight">
                 <span class="block text-xs font-extrabold text-[#0A1128]">${opt.val}</span>
-                <span class="hidden sm:block text-[9px] leading-tight mt-0.5">${esc(opt.label.replace('Strongly ', 'Str. '))}</span>
+                <span class="hidden sm:block text-[9px] leading-tight mt-0.5">${esc(opt.label.replace('Strongly ', 'Str. ').replace('Neither Agree nor Disagree', 'Neither'))}</span>
               </button>
             `).join('')}
           </div>
         </div>
-      `).join('');
+      `).join('') + `<p class="text-[10px] text-slate-500 text-center">Scale: 1 = Strongly Disagree &middot; 2 = Disagree &middot; 3 = Neither Agree nor Disagree &middot; 4 = Agree &middot; 5 = Strongly Agree</p>`;
     }
 
+    const countEl = document.getElementById('permaProgressCount');
+    if (countEl) countEl.textContent = `0 / ${PERMA_ITEMS.length} answered`;
     const modal = document.getElementById('permaModal');
     if (modal) modal.classList.remove('hidden');
     if (window.lucide) lucide.createIcons();
@@ -339,17 +395,37 @@
 
   function renderPermaSnapshot() {
     const el = document.getElementById('myPermaSnapshot');
+    const preBtn = document.getElementById('wellbeingPreBtn');
+    const postBtn = document.getElementById('wellbeingPostBtn');
+    const profilePostBtn = document.getElementById('profilePostBtn');
+    const { pre, post } = getUserPermaEntries();
+    const win = getPermaWindow();
+
+    if (preBtn) {
+      preBtn.disabled = Boolean(pre);
+      preBtn.textContent = pre ? 'Pre Completed ✓' : 'Take Pre-Assessment';
+      preBtn.className = pre
+        ? 'px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-500 text-xs font-semibold border border-slate-200 cursor-not-allowed'
+        : 'px-2.5 py-1.5 rounded-xl bg-[#EFF5F6] text-[#001F54] text-xs font-bold border border-[#55868C]/30';
+    }
+    const postLocked = Boolean(post) || !win.postOpen;
+    if (postBtn) {
+      postBtn.disabled = postLocked;
+      postBtn.textContent = post ? 'Post Completed ✓' : (win.postOpen ? 'Take Post-Assessment' : 'Post (Not Open Yet)');
+      postBtn.className = postLocked
+        ? 'px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-500 text-xs font-semibold border border-slate-200 cursor-not-allowed'
+        : 'px-2.5 py-1.5 rounded-xl bg-[#001F54] text-white text-xs font-bold';
+    }
+    if (profilePostBtn) {
+      profilePostBtn.disabled = postLocked;
+      profilePostBtn.textContent = post ? 'Post Completed ✓' : (win.postOpen ? 'Take Post Check-In' : 'Post (Locked Until Window Opens)');
+    }
+
     if (!el) return;
-    const fw = fwRef();
-    const m = fw && fw.getMember();
-    const email = m ? m.email.toLowerCase() : '__guest__';
-    const entries = getSchoolPermaList().filter((e) => e.email === email);
-    const pre = entries.find((e) => e.phase === 'pre');
-    const post = entries.find((e) => e.phase === 'post');
 
     const names = { P: 'Positive Emotion', E: 'Engagement', R: 'Relationships', M: 'Meaning', A: 'Accomplishment' };
     if (!pre && !post) {
-      el.innerHTML = `<p class="text-xs text-slate-500">No wellbeing snapshot saved yet. Take the 60-second Pre-Assessment to establish your personal baseline.</p>`;
+      el.innerHTML = `<p class="text-xs text-slate-500">No baseline saved yet. Take the one-time Pre-Assessment to record your starting point. The Post-Assessment unlocks when your school opens its evaluation window.</p>`;
       return;
     }
     const rows = ['P', 'E', 'R', 'M', 'A'].map((d) => {
@@ -403,14 +479,23 @@
 
   function renderAdminPermaSummary() {
     const el = document.getElementById('adminPermaAggregate');
+    const winBtn = document.getElementById('adminTogglePostWindowBtn');
+    const win = getPermaWindow();
+    if (winBtn) {
+      winBtn.textContent = win.postOpen ? 'Close Post-Assessment Window' : 'Open Post-Assessment Window';
+      winBtn.className = win.postOpen
+        ? 'px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-bold whitespace-nowrap'
+        : 'px-3 py-1.5 rounded-xl bg-[#55868C] text-white text-xs font-bold whitespace-nowrap';
+    }
     if (!el) return;
     const agg = computeAggregatePerma();
+    const winStatus = `<p class="text-[11px] font-semibold mb-2 ${win.postOpen ? 'text-emerald-700' : 'text-slate-500'}">Evaluation Window: ${win.postOpen ? 'Post-Assessment is OPEN to staff' : 'Post-Assessment is currently LOCKED (recommended: open after 4–8 weeks of use)'}</p>`;
     if (agg.preCount < 5 && agg.postCount < 5) {
-      el.innerHTML = `<p class="text-xs text-slate-500">Collecting anonymous responses — school-wide averages unlock at <strong>5 respondents</strong> to protect privacy (currently ${agg.preCount} pre, ${agg.postCount} post).</p>`;
+      el.innerHTML = winStatus + `<p class="text-xs text-slate-500">Collecting anonymous responses — school-wide averages unlock at <strong>5 respondents</strong> to protect privacy (currently ${agg.preCount} pre, ${agg.postCount} post).</p>`;
       return;
     }
     const labels = { P: 'Positive Emotion', E: 'Engagement', R: 'Relationships', M: 'Meaning', A: 'Accomplishment' };
-    el.innerHTML = `
+    el.innerHTML = winStatus + `
       <p class="text-xs text-slate-600 mb-2"><strong>Aggregate Responses:</strong> ${agg.preCount} Pre &nbsp;|&nbsp; ${agg.postCount} Post</p>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
         ${['P', 'E', 'R', 'M', 'A'].map((d) => {
