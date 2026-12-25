@@ -7,3 +7,6 @@ website_design.md
 !apple-touch-icon.png
 test*.py
 apply_*.py
+node_modules/
+.firebase/
+firebase-debug*.log
