@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="FacultyWell">
   <meta name="format-detection" content="telephone=no">
   <meta name="theme-color" content="#1B2E2B">
@@ -205,14 +205,20 @@
       --fw-clay-soft: #F6EFEA;
     }
 
-    html,
+    html {
+      background-color: #1B2E2B !important;
+      color: var(--fw-ink) !important;
+    }
+
     body {
       background-color: var(--fw-bg) !important;
       color: var(--fw-ink) !important;
     }
 
     .glass-card {
-      background: rgba(255, 253, 249, 0.96) !important;
+      background: var(--fw-card) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
       border: 1px solid rgba(91, 127, 112, 0.18) !important;
       box-shadow: 0 6px 24px -6px rgba(31, 43, 40, 0.06) !important;
     }
@@ -2538,7 +2544,7 @@
   <!-- IPHONE & MOBILE BOTTOM NAVIGATION TAB BAR (Apple HIG Style)               -->
   <!-- ========================================================================= -->
   <nav id="mobileBottomNav"
-    class="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-lg shadow-black/5 flex justify-around items-center select-none">
+    class="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FFFDF9] border-t border-[#DCE2DC] px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-lg shadow-black/5 flex justify-around items-center select-none">
     <button onclick="navigateTo('request-help')" id="bottom-nav-request-help"
       class="bottom-nav-btn flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-brand-accent transition-colors min-h-[44px]">
       <i data-lucide="help-circle" class="w-5 h-5"></i>
