@@ -139,6 +139,7 @@
           name: 'Hillcrest High School',
           district: 'Local Pilot',
           joinCode: 'HCHS-2026',
+          periodCount: 7,
           allowedDomains: [],
           createdAt: Date.now(),
           activeLockdown: null,
@@ -852,6 +853,8 @@
     if (mode === 'create') {
       const newSchoolName = (document.getElementById('loginNewSchoolName').value || '').trim();
       const newDistrict = (document.getElementById('loginNewSchoolDistrict').value || '').trim();
+      const rawPeriods = Number((document.getElementById('loginNewSchoolPeriods') && document.getElementById('loginNewSchoolPeriods').value) || 7);
+      const periodCount = Math.max(4, Math.min(10, Math.round(rawPeriods || 7)));
       if (!newSchoolName) {
         window.showToast('Please enter your school name.', 'error');
         return;
@@ -860,7 +863,7 @@
       if (fw.mode === 'firebase' && fw.firebase && fw.firebase.createSchoolFlow) {
         const password = (document.getElementById('loginPassword') && document.getElementById('loginPassword').value) || '';
         const customJoinCode = (document.getElementById('loginCustomJoinCode') && document.getElementById('loginCustomJoinCode').value) || '';
-        await fw.firebase.createSchoolFlow({ email, password, schoolName: newSchoolName, district: newDistrict, customJoinCode, name, position, positionCustom, department, room });
+        await fw.firebase.createSchoolFlow({ email, password, schoolName: newSchoolName, district: newDistrict, periodCount, customJoinCode, name, position, positionCustom, department, room });
         window.closeLoginModal();
         return;
       }
@@ -882,6 +885,7 @@
         name: newSchoolName,
         district: newDistrict || 'Independent',
         joinCode,
+        periodCount,
         allowedDomains: [],
         createdAt: Date.now(),
         activeLockdown: null,
@@ -1943,6 +1947,78 @@
     window.showToast(`Added "${added}" to campus locations.`, 'success');
   };
 
+  const PERIODS_CACHE_KEY = 'fw_v3_school_periods';
+
+  fw.getPeriodCount = function () {
+    const s = fw.getSchool();
+    const sid = s ? s.id : 'default';
+    if (s && Number.isFinite(Number(s.periodCount)) && Number(s.periodCount) >= 4 && Number(s.periodCount) <= 10) {
+      return Math.round(Number(s.periodCount));
+    }
+    try {
+      const map = JSON.parse(localStorage.getItem(PERIODS_CACHE_KEY) || '{}');
+      if (map[sid] >= 4 && map[sid] <= 10) return Math.round(map[sid]);
+    } catch (e) { }
+    return 7;
+  };
+
+  window.setSchoolPeriodCount = function (rawCount) {
+    if (!fw.isAdmin()) {
+      window.showToast('Only school admins can change the number of periods.', 'error');
+      return;
+    }
+    const count = Math.max(4, Math.min(10, Math.round(Number(rawCount) || 7)));
+    const s = fw.getSchool();
+    if (!s) return;
+    s.periodCount = count;
+    try {
+      const map = JSON.parse(localStorage.getItem(PERIODS_CACHE_KEY) || '{}');
+      map[s.id] = count;
+      localStorage.setItem(PERIODS_CACHE_KEY, JSON.stringify(map));
+    } catch (e) { }
+    addAuditLog(s, 'periods_updated', `Set school schedule to ${count} periods per day`, fw.getMember());
+    persistStore({ type: 'school_updated' });
+    renderAvailTimeSlots();
+    if (window.fwRefreshWellnessUI) window.fwRefreshWellnessUI();
+    if (window.fwPlanner) window.fwPlanner.render();
+    window.showToast(`Schedule updated to ${count} periods per day.`, 'success');
+  };
+
+  function renderAvailTimeSlots() {
+    const wrap = document.getElementById('availTimeSlots');
+    if (!wrap) return;
+    const sid = fw.getSchoolId();
+    const count = fw.getPeriodCount();
+    const countLbl = document.getElementById('availPeriodCountLabel');
+    if (countLbl) countLbl.textContent = `${count} period${count === 1 ? '' : 's'} configured`;
+
+    const existingActive = new Set();
+    if (wrap.dataset.schoolId === sid) {
+      wrap.querySelectorAll('.active-slot span').forEach((el) => existingActive.add(el.textContent.trim()));
+    } else {
+      wrap.dataset.schoolId = sid;
+    }
+    if (!existingActive.size) {
+      try {
+        const saved = JSON.parse(localStorage.getItem('fw_v3_default_avail_slots') || '[]');
+        if (Array.isArray(saved)) saved.forEach((lbl) => existingActive.add(lbl));
+      } catch (e) { }
+    }
+
+    const slots = ['Right Now'];
+    for (let i = 1; i <= count; i++) slots.push(`Period ${i}`);
+    slots.push('Lunch Block', 'After School');
+
+    wrap.innerHTML = slots.map((label) => {
+      const active = existingActive.has(label);
+      return `<button type="button" onclick="toggleAvailSlot(this, '${escapeHtml(label)}')"
+        class="avail-slot-btn ${active ? 'active-slot border-[#001F54] bg-[#001F54] text-white font-bold' : 'border-slate-200 bg-white text-slate-700 font-medium hover:bg-[#F3F7F8]'} px-3 py-2 text-xs rounded-xl border flex items-center justify-between transition-colors">
+        <span>${escapeHtml(label)}</span>
+        <i data-lucide="${active ? 'check' : 'plus'}" class="w-3.5 h-3.5 ${active ? '' : 'text-slate-400'}"></i>
+      </button>`;
+    }).join('');
+  }
+
   function renderAdminPanel() {
     const isAdmin = fw.isAdmin();
     ['nav-admin', 'mobile-nav-admin', 'bottom-nav-admin'].forEach((id) => {
@@ -1957,8 +2033,10 @@
 
     const joinCodeEl = document.getElementById('adminJoinCodeDisplay');
     const schoolNameEl = document.getElementById('adminSchoolNameDisplay');
+    const periodSel = document.getElementById('adminPeriodCountSelect');
     if (joinCodeEl) joinCodeEl.textContent = school.joinCode;
     if (schoolNameEl) schoolNameEl.textContent = school.name;
+    if (periodSel) periodSel.value = String(fw.getPeriodCount());
 
     const members = Object.values(school.members || {}).filter((m) => m.active !== false);
     const pending = members.filter((m) => m.deptHeadStatus === 'pending' && m.role === 'staff');
@@ -2176,6 +2254,7 @@
     renderPresenceUI();
     renderLockdownBanner();
     window.renderRequestsFeed();
+    renderAvailTimeSlots();
     window.renderStandbyHelpers();
     window.renderGratitudeNotes();
     if (window.renderSavedGoals) window.renderSavedGoals();
@@ -2183,6 +2262,7 @@
     updateSoundToggleUI();
     bindAllLocationComboboxes();
     if (window.fwRefreshWellnessUI) window.fwRefreshWellnessUI();
+    if (window.fwPlanner) window.fwPlanner.render();
     if (window.lucide) lucide.createIcons();
   }
 

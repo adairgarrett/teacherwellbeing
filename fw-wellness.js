@@ -769,8 +769,10 @@
 
   function renderBellScheduleUI() {
     const cfg = getBellConfig();
+    const fw = fwRef();
+    const pCount = fw && fw.getPeriodCount ? fw.getPeriodCount() : 7;
     const badge = document.getElementById('activeBellBadge');
-    if (badge) badge.textContent = cfg.customName || 'Regular Day';
+    if (badge) badge.textContent = `${cfg.customName || 'Regular Day'} (${pCount} periods)`;
     ['regular', 'assembly', 'early'].forEach((k) => {
       const btn = document.getElementById('bell-preset-' + k);
       if (!btn) return;
@@ -1305,6 +1307,7 @@
     }
     selectedPulseTag = '';
     selectedPulseCtx = '';
+    if (window.fwPlanner && window.fwPlanner.clearUserData) window.fwPlanner.clearUserData(sid, email);
     localStorage.removeItem(DEFAULT_AVAIL_KEY);
     if (window.persistState) window.persistState();
     if (window.fwRefreshAllUI) window.fwRefreshAllUI();

@@ -143,6 +143,7 @@ exports.createSchool = onCall(async (request) => {
   const email = sanitizeStr(request.auth.token.email, 160);
   const schoolName = sanitizeStr(request.data.schoolName, 120);
   const district = sanitizeStr(request.data.district, 120);
+  const periodCount = Math.max(4, Math.min(10, Math.round(Number(request.data.periodCount) || 7)));
   const name = sanitizeStr(request.data.name || email.split('@')[0], 100);
   const position = sanitizeStr(request.data.position || 'Administrator', 80);
   const positionCustom = sanitizeStr(request.data.positionCustom, 80);
@@ -166,6 +167,7 @@ exports.createSchool = onCall(async (request) => {
     tx.set(schoolRef, {
       name: schoolName,
       district,
+      periodCount,
       createdBy: uid,
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),

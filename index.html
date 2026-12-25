@@ -266,7 +266,7 @@
     }
 
     .bg-\[\#55868C\] {
-      background-color: var(--fw-sage) !important;
+      background-color: #4C6D5F !important;
     }
 
     .bg-\[\#7F636E\] {
@@ -410,8 +410,30 @@
     }
 
     html[data-theme="gentle"] .bg-\[\#001F54\],
-    html[data-theme="gentle"] .bg-\[\#26413C\] {
-      background-color: #7FA394 !important;
+    html[data-theme="gentle"] .bg-\[\#26413C\],
+    html[data-theme="gentle"] .bg-\[\#55868C\],
+    html[data-theme="gentle"] .bg-\[\#7F636E\] {
+      color: #141B19 !important;
+    }
+
+    html[data-theme="gentle"] .bg-\[\#55868C\] {
+      background-color: #93B5A5 !important;
+    }
+
+    html[data-theme="gentle"] .bg-\[\#7F636E\] {
+      background-color: #C59B95 !important;
+    }
+
+    /* Guarantee crisp high-contrast text on solid selected/action buttons in Warm Light mode */
+    html:not([data-theme="gentle"]) .bg-\[\#001F54\],
+    html:not([data-theme="gentle"]) .bg-\[\#26413C\],
+    html:not([data-theme="gentle"]) .bg-\[\#55868C\],
+    html:not([data-theme="gentle"]) .bg-\[\#7F636E\],
+    html:not([data-theme="gentle"]) .sub-chip.is-selected {
+      color: #FFFFFF !important;
+    }
+
+    html[data-theme="gentle"] .sub-chip.is-selected {
       color: #141B19 !important;
     }
 
@@ -1237,60 +1259,18 @@
               </div>
             </div>
 
-            <!-- TIME AVAILABILITY OPTIONS (MULTI-SELECT) -->
+            <!-- TIME AVAILABILITY OPTIONS (MULTI-SELECT, dynamically matches school's period count) -->
             <div class="mb-6">
-              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">When Are You Available
-                Today? (Select Multiple)</label>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">When Are You Available
+                  Today? (Select Multiple)</label>
+                <span id="availPeriodCountLabel" class="text-[11px] font-semibold text-[#55868C]">7 periods configured</span>
+              </div>
 
               <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2" id="availTimeSlots">
                 <button type="button" onclick="toggleAvailSlot(this, 'Right Now')"
-                  class="avail-slot-btn active-slot px-3 py-2 text-xs font-bold rounded-xl border border-[#55868C] bg-[#EFF5F6] text-[#001F54] flex items-center justify-between">
+                  class="avail-slot-btn px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-[#F3F7F8] flex items-center justify-between">
                   <span>Right Now</span>
-                  <i data-lucide="check" class="w-3.5 h-3.5"></i>
-                </button>
-                <button type="button" onclick="toggleAvailSlot(this, 'Period 1')"
-                  class="avail-slot-btn px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-[#F3F7F8] flex items-center justify-between">
-                  <span>Period 1</span>
-                  <i data-lucide="plus" class="w-3.5 h-3.5 text-slate-400"></i>
-                </button>
-                <button type="button" onclick="toggleAvailSlot(this, 'Period 2')"
-                  class="avail-slot-btn px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-[#F3F7F8] flex items-center justify-between">
-                  <span>Period 2</span>
-                  <i data-lucide="plus" class="w-3.5 h-3.5 text-slate-400"></i>
-                </button>
-                <button type="button" onclick="toggleAvailSlot(this, 'Period 3')"
-                  class="avail-slot-btn active-slot px-3 py-2 text-xs font-bold rounded-xl border border-[#55868C] bg-[#EFF5F6] text-[#001F54] flex items-center justify-between">
-                  <span>Period 3</span>
-                  <i data-lucide="check" class="w-3.5 h-3.5"></i>
-                </button>
-                <button type="button" onclick="toggleAvailSlot(this, 'Period 4')"
-                  class="avail-slot-btn px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-[#F3F7F8] flex items-center justify-between">
-                  <span>Period 4</span>
-                  <i data-lucide="plus" class="w-3.5 h-3.5 text-slate-400"></i>
-                </button>
-                <button type="button" onclick="toggleAvailSlot(this, 'Period 5')"
-                  class="avail-slot-btn active-slot px-3 py-2 text-xs font-bold rounded-xl border border-[#55868C] bg-[#EFF5F6] text-[#001F54] flex items-center justify-between">
-                  <span>Period 5</span>
-                  <i data-lucide="check" class="w-3.5 h-3.5"></i>
-                </button>
-                <button type="button" onclick="toggleAvailSlot(this, 'Period 6')"
-                  class="avail-slot-btn px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-[#F3F7F8] flex items-center justify-between">
-                  <span>Period 6</span>
-                  <i data-lucide="plus" class="w-3.5 h-3.5 text-slate-400"></i>
-                </button>
-                <button type="button" onclick="toggleAvailSlot(this, 'Period 7')"
-                  class="avail-slot-btn px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-[#F3F7F8] flex items-center justify-between">
-                  <span>Period 7</span>
-                  <i data-lucide="plus" class="w-3.5 h-3.5 text-slate-400"></i>
-                </button>
-                <button type="button" onclick="toggleAvailSlot(this, 'Lunch Block')"
-                  class="avail-slot-btn px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-[#F3F7F8] flex items-center justify-between">
-                  <span>Lunch Block</span>
-                  <i data-lucide="plus" class="w-3.5 h-3.5 text-slate-400"></i>
-                </button>
-                <button type="button" onclick="toggleAvailSlot(this, 'After School')"
-                  class="avail-slot-btn px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-[#F3F7F8] flex items-center justify-between">
-                  <span>After School</span>
                   <i data-lucide="plus" class="w-3.5 h-3.5 text-slate-400"></i>
                 </button>
               </div>
@@ -1703,19 +1683,25 @@
             journal, then formulate research-backed boundaries that protect your instructional energy.
           </p>
 
-          <!-- MODE SWITCHER PILL (SMART Goals vs Brain Dump Journal) -->
+          <!-- MODE SWITCHER PILL (SMART Goals / Brain Dump Journal / Weekly Plan) -->
           <div
-            class="flex items-center justify-center gap-2 max-w-sm mx-auto p-1.5 rounded-2xl bg-[#EFF5F6] border border-[#55868C]/30 text-xs font-bold pt-1">
+            class="grid grid-cols-3 items-center gap-1 max-w-xl mx-auto p-1.5 rounded-2xl bg-[#EFF5F6] border border-[#55868C]/30 text-[11px] sm:text-xs font-bold">
             <button id="tab-btn-smart-builder" type="button" onclick="switchSmartView('builder')"
-              class="flex-1 py-2 px-3 rounded-xl bg-[#001F54] text-white shadow-sm flex items-center justify-center gap-1.5 transition-all">
-              <i data-lucide="target" class="w-4 h-4"></i>
-              <span>SMART Goals</span>
+              class="py-2 px-2 sm:px-3 rounded-xl bg-[#001F54] text-white shadow-sm flex items-center justify-center gap-1 sm:gap-1.5 transition-all whitespace-nowrap">
+              <i data-lucide="target" class="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0"></i>
+              <span class="sm:hidden">SMART Goals</span>
+              <span class="hidden sm:inline">SMART Goals</span>
             </button>
             <button id="tab-btn-brain-dump" type="button" onclick="switchSmartView('braindump')"
-              class="flex-1 py-2 px-3 rounded-xl text-[#001F54] hover:bg-white/60 flex items-center justify-center gap-1.5 transition-all">
-              <i data-lucide="brain" class="w-4 h-4 text-[#55868C]"></i>
-              <span>Brain Dump Journal</span>
-              <span class="px-1.5 py-0.2 rounded-full text-[9px] bg-[#55868C]/20 text-[#001F54] font-bold">New</span>
+              class="py-2 px-2 sm:px-3 rounded-xl text-[#001F54] hover:bg-white/60 flex items-center justify-center gap-1 sm:gap-1.5 transition-all whitespace-nowrap">
+              <i data-lucide="brain" class="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0"></i>
+              <span class="sm:hidden">Brain Dump</span>
+              <span class="hidden sm:inline">Brain Dump Journal</span>
+            </button>
+            <button id="tab-btn-weekly-plan" type="button" onclick="switchSmartView('planner')"
+              class="py-2 px-2 sm:px-3 rounded-xl text-[#001F54] hover:bg-white/60 flex items-center justify-center gap-1 sm:gap-1.5 transition-all whitespace-nowrap">
+              <i data-lucide="calendar-days" class="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0"></i>
+              <span>Weekly Plan</span>
             </button>
           </div>
         </div>
@@ -2032,7 +2018,7 @@
               </p>
               <button type="button" onclick="synthesizeCustomSmartGoal()"
                 class="w-full py-3 px-4 rounded-xl bg-[#001F54] hover:bg-[#0A1128] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all">
-                <i data-lucide="sparkles" class="w-4 h-4 text-[#55868C]"></i>
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
                 <span>✨ Synthesize Custom SMART Goal from My Reflection</span>
               </button>
             </div>
@@ -2070,6 +2056,11 @@
               <!-- Populated dynamically via JS -->
             </div>
           </div>
+        </div>
+
+        <!-- CONTAINER 3: CALM WEEKLY LESSON ORGANIZER (fw-planner.js) -->
+        <div id="smartWeeklyPlanView" class="hidden">
+          <div id="weeklyPlannerContainer"></div>
         </div>
 
 
@@ -2438,9 +2429,22 @@
           <div class="glass-card rounded-3xl p-5 sm:p-6 border border-slate-200 space-y-3">
             <h2 class="text-base font-bold text-[#0A1128] flex items-center gap-2">
               <i data-lucide="clock" class="w-4 h-4 text-[#55868C]"></i>
-              Bell Schedule Preset
+              Periods &amp; Bell Schedule
             </h2>
-            <p class="text-xs text-[#627282]">Switch schedules for assemblies or early-release days.</p>
+            <p class="text-xs text-[#627282]">Set how many class periods your school runs and switch bell presets for assemblies or early-release days.</p>
+            <div class="flex flex-wrap items-center gap-2 pt-0.5">
+              <label for="adminPeriodCountSelect" class="text-xs font-bold text-slate-700">Periods per Day:</label>
+              <select id="adminPeriodCountSelect" onchange="setSchoolPeriodCount(this.value)"
+                class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-[#0A1128]">
+                <option value="4">4 Periods (Block)</option>
+                <option value="5">5 Periods</option>
+                <option value="6">6 Periods</option>
+                <option value="7" selected>7 Periods</option>
+                <option value="8">8 Periods</option>
+                <option value="9">9 Periods</option>
+                <option value="10">10 Periods</option>
+              </select>
+            </div>
             <div class="flex flex-wrap gap-2">
               <button type="button" id="bell-preset-regular" onclick="setBellSchedulePreset('regular')"
                 class="px-3 py-1.5 rounded-xl bg-[#001F54] text-white text-xs font-bold">Regular Day</button>
@@ -3108,8 +3112,11 @@
         if (subBoxEl) {
           subBoxEl.classList.add('hidden');
           subBoxEl.querySelectorAll('.sub-chip-btn, .sub-chip').forEach(btn => {
-            btn.classList.remove('bg-[#55868C]', 'bg-[#7F636E]', 'bg-[#001F54]', 'text-white', 'border-[#55868C]', 'border-[#7F636E]', 'border-[#001F54]', 'bg-brand-accent', 'bg-rose-600', 'bg-amber-600', 'bg-teal-600');
+            btn.classList.remove('is-selected', 'bg-[#55868C]', 'bg-[#7F636E]', 'bg-[#001F54]', 'text-white', 'border-[#55868C]', 'border-[#7F636E]', 'border-[#001F54]', 'bg-brand-accent', 'bg-rose-600', 'bg-amber-600', 'bg-teal-600');
             btn.classList.add('bg-white');
+            if (id === 'urgent-emergency' || id === 'medical-emergency') btn.classList.add('text-[#7F636E]');
+            else if (id === 'supplies-copies') btn.classList.add('text-[#001F54]');
+            else btn.classList.add('text-[#55868C]');
           });
         }
       });
@@ -3170,24 +3177,27 @@
     function selectSubOption(categoryId, subText, btnEl) {
       state.selectedSubOptions[categoryId] = subText;
 
-      // Highlight active button within container
+      const defaultTextClass = (categoryId === 'urgent-emergency' || categoryId === 'medical-emergency')
+        ? 'text-[#7F636E]'
+        : (categoryId === 'supplies-copies' ? 'text-[#001F54]' : 'text-[#55868C]');
+
+      // Reset sibling buttons with crisp unselected contrast
       const container = btnEl.closest('.sub-option-container') || btnEl.parentElement;
       if (container) {
         container.querySelectorAll('.sub-chip-btn, .sub-chip').forEach(btn => {
-          btn.classList.remove('bg-brand-accent', 'text-white', 'border-brand-accent', 'bg-rose-600', 'border-rose-600', 'bg-amber-600', 'border-amber-600', 'bg-teal-600', 'border-teal-600');
-          btn.classList.add('bg-white');
+          btn.classList.remove('is-selected', 'bg-[#7F636E]', 'border-[#7F636E]', 'bg-[#55868C]', 'border-[#55868C]', 'bg-[#001F54]', 'border-[#001F54]', 'bg-brand-accent', 'text-white', 'border-brand-accent', 'bg-rose-600', 'border-rose-600', 'bg-amber-600', 'border-amber-600', 'bg-teal-600', 'border-teal-600');
+          btn.classList.add('bg-white', defaultTextClass);
         });
       }
 
+      // Remove dark !important text class before applying white selected text
+      btnEl.classList.remove('bg-white', 'text-[#7F636E]', 'text-[#55868C]', 'text-[#001F54]');
       if (categoryId === 'urgent-emergency' || categoryId === 'medical-emergency') {
-        btnEl.classList.remove('bg-white');
-        btnEl.classList.add('bg-[#7F636E]', 'text-white', 'border-[#7F636E]');
+        btnEl.classList.add('is-selected', 'bg-[#7F636E]', 'text-white', 'border-[#7F636E]');
       } else if (categoryId === 'need-nurse' || categoryId === 'mindful-reset') {
-        btnEl.classList.remove('bg-white');
-        btnEl.classList.add('bg-[#55868C]', 'text-white', 'border-[#55868C]');
+        btnEl.classList.add('is-selected', 'bg-[#55868C]', 'text-white', 'border-[#55868C]');
       } else {
-        btnEl.classList.remove('bg-white');
-        btnEl.classList.add('bg-[#001F54]', 'text-white', 'border-[#001F54]');
+        btnEl.classList.add('is-selected', 'bg-[#001F54]', 'text-white', 'border-[#001F54]');
       }
 
       // Automatically append or set in notes if note is empty
@@ -3484,15 +3494,15 @@
     // OFFER HELP & AVAILABILITY
     function toggleAvailSlot(btn, slotName) {
       btn.classList.toggle('active-slot');
+      const existingIcon = btn.querySelector('svg, i[data-lucide]');
+      if (existingIcon) existingIcon.remove();
       if (btn.classList.contains('active-slot')) {
-        btn.classList.add('border-[#55868C]', 'bg-[#EFF5F6]', 'text-[#001F54]', 'font-bold');
-        btn.classList.remove('border-slate-200', 'bg-white', 'text-slate-700', 'font-medium');
-        btn.querySelector('svg').remove();
-        btn.insertAdjacentHTML('beforeend', '<i data-lucide="check" class="w-3.5 h-3.5 text-[#55868C]"></i>');
+        btn.classList.add('border-[#001F54]', 'bg-[#001F54]', 'text-white', 'font-bold');
+        btn.classList.remove('border-[#55868C]', 'bg-[#EFF5F6]', 'text-[#001F54]', 'border-slate-200', 'bg-white', 'text-slate-700', 'font-medium');
+        btn.insertAdjacentHTML('beforeend', '<i data-lucide="check" class="w-3.5 h-3.5"></i>');
       } else {
-        btn.classList.remove('border-[#55868C]', 'bg-[#EFF5F6]', 'text-[#001F54]', 'font-bold');
+        btn.classList.remove('border-[#001F54]', 'bg-[#001F54]', 'text-white', 'border-[#55868C]', 'bg-[#EFF5F6]', 'text-[#001F54]', 'font-bold');
         btn.classList.add('border-slate-200', 'bg-white', 'text-slate-700', 'font-medium');
-        btn.querySelector('svg').remove();
         btn.insertAdjacentHTML('beforeend', '<i data-lucide="plus" class="w-3.5 h-3.5 text-slate-400"></i>');
       }
       if (window.lucide) lucide.createIcons();
@@ -4011,28 +4021,30 @@
     function switchSmartView(mode) {
       const builderView = document.getElementById('smartGoalsBuilderView');
       const brainView = document.getElementById('smartBrainDumpView');
+      const planView = document.getElementById('smartWeeklyPlanView');
       const btnBuilder = document.getElementById('tab-btn-smart-builder');
       const btnBrain = document.getElementById('tab-btn-brain-dump');
+      const btnPlan = document.getElementById('tab-btn-weekly-plan');
+
+      const activeCls = 'py-2 px-2 sm:px-3 rounded-xl bg-[#001F54] text-white shadow-sm flex items-center justify-center gap-1 sm:gap-1.5 transition-all whitespace-nowrap';
+      const inactiveCls = 'py-2 px-2 sm:px-3 rounded-xl text-[#001F54] hover:bg-white/60 flex items-center justify-center gap-1 sm:gap-1.5 transition-all whitespace-nowrap';
+
+      [builderView, brainView, planView].forEach((v) => v && v.classList.add('hidden'));
+      if (btnBuilder) btnBuilder.className = inactiveCls;
+      if (btnBrain) btnBrain.className = inactiveCls;
+      if (btnPlan) btnPlan.className = inactiveCls;
 
       if (mode === 'braindump') {
-        if (builderView) builderView.classList.add('hidden');
         if (brainView) brainView.classList.remove('hidden');
-        if (btnBuilder) {
-          btnBuilder.className = 'flex-1 py-2 px-3 rounded-xl text-[#001F54] hover:bg-white/60 flex items-center justify-center gap-1.5 transition-all';
-        }
-        if (btnBrain) {
-          btnBrain.className = 'flex-1 py-2 px-3 rounded-xl bg-[#001F54] text-white shadow-sm flex items-center justify-center gap-1.5 transition-all';
-        }
+        if (btnBrain) btnBrain.className = activeCls;
         renderJournalEntries();
+      } else if (mode === 'planner') {
+        if (planView) planView.classList.remove('hidden');
+        if (btnPlan) btnPlan.className = activeCls;
+        if (window.fwPlanner) window.fwPlanner.render();
       } else {
-        if (brainView) brainView.classList.add('hidden');
         if (builderView) builderView.classList.remove('hidden');
-        if (btnBrain) {
-          btnBrain.className = 'flex-1 py-2 px-3 rounded-xl text-[#001F54] hover:bg-white/60 flex items-center justify-center gap-1.5 transition-all';
-        }
-        if (btnBuilder) {
-          btnBuilder.className = 'flex-1 py-2 px-3 rounded-xl bg-[#001F54] text-white shadow-sm flex items-center justify-center gap-1.5 transition-all';
-        }
+        if (btnBuilder) btnBuilder.className = activeCls;
       }
       if (window.lucide) lucide.createIcons();
     }
@@ -5065,6 +5077,19 @@
               class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#001F54] bg-white">
           </div>
           <div>
+            <label for="loginNewSchoolPeriods" class="block text-xs font-bold text-slate-700 mb-1">Class Periods per Day</label>
+            <select id="loginNewSchoolPeriods"
+              class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#001F54] bg-white">
+              <option value="4">4 Periods (Block Schedule)</option>
+              <option value="5">5 Periods</option>
+              <option value="6">6 Periods</option>
+              <option value="7" selected>7 Periods</option>
+              <option value="8">8 Periods</option>
+              <option value="9">9 Periods</option>
+              <option value="10">10 Periods</option>
+            </select>
+          </div>
+          <div>
             <label for="loginCustomJoinCode" class="block text-xs font-bold text-slate-700 mb-1">Join Code (Optional —
               leave blank to auto-generate)</label>
             <input type="text" id="loginCustomJoinCode" maxlength="20" placeholder="Leave blank for unique random code"
@@ -5477,6 +5502,7 @@
   <script src="fw-platform.js"></script>
   <script src="fw-firebase.js"></script>
   <script src="fw-wellness.js"></script>
+  <script src="fw-planner.js"></script>
 </body>
 
 </html>
