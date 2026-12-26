@@ -1365,6 +1365,9 @@
 
           <!-- RIGHT: LIVE DIRECTORY OF HELPERS (lg:col-span-5) -->
           <div class="lg:col-span-5 space-y-4">
+            <!-- Collective Campus Goal Meter (#1) -->
+            <div id="campusGoalCardContainer"></div>
+
             <div class="flex items-center justify-between">
               <div>
                 <h2 class="text-xl font-bold text-brand-ink flex items-center gap-2">
@@ -1667,6 +1670,9 @@
             <div id="wellbeingEapList" class="space-y-2"></div>
           </div>
         </div>
+
+        <!-- PRIVATE MILESTONE BADGES (#4 — quiet personal celebration, zero rankings) -->
+        <div id="myMilestonesCardContainer"></div>
 
       </div>
     </section>
@@ -2446,6 +2452,29 @@
               clutter).</p>
             <button type="button" onclick="openOnboardingPoster()"
               class="px-4 py-2 rounded-xl bg-[#001F54] text-white text-xs font-bold">Preview &amp; Print Poster</button>
+          </div>
+        </div>
+
+        <!-- Collective Campus Goal Meter Settings (Admin) -->
+        <div class="glass-card rounded-3xl p-5 sm:p-6 border border-slate-200 space-y-3">
+          <h2 class="text-base font-bold text-[#0A1128] flex items-center gap-2">
+            <i data-lucide="award" class="w-4 h-4 text-[#55868C]"></i>
+            Monthly Collective Goal Meter
+          </h2>
+          <p class="text-xs text-[#627282]">Celebrate acts of care together as a school (no individual rankings). Counts peer help claims and kudos posted each month.</p>
+          <div class="flex flex-wrap items-end gap-3">
+            <label class="text-xs font-bold text-slate-700 space-y-1">
+              <span>Monthly Target</span>
+              <input type="number" id="adminCampusGoalTarget" min="5" max="500" value="25"
+                class="block w-28 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold">
+            </label>
+            <label class="text-xs font-bold text-slate-700 space-y-1 flex-1 min-w-[180px]">
+              <span>Optional School Reward</span>
+              <input type="text" id="adminCampusGoalReward" maxlength="60" placeholder="e.g., Coffee bar, Jeans day, Biscuits"
+                class="block w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold">
+            </label>
+            <button type="button" onclick="saveCampusGoalSettings()"
+              class="px-4 py-2 rounded-xl bg-[#001F54] text-white text-xs font-bold whitespace-nowrap">Save Goal</button>
           </div>
         </div>
 

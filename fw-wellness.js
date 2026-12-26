@@ -24,6 +24,8 @@
   const PULSE_TAGS = ['Coverage gaps', 'Student behavior', 'Workload', 'Transitions', 'Feeling supported'];
   const EAP_KEY = 'fw_v3_eap_config';
   const BELL_KEY = 'fw_v3_bell_schedule';
+  const CAMPUS_GOAL_KEY = 'fw_v3_campus_goal';
+  const MILESTONES_KEY = 'fw_v3_milestones';
   const METRICS_KEY = 'fw_v3_metrics'; // response times & fulfilled counts
 
   const ESCALATE_URGENT_MS = 60 * 1000;
@@ -574,6 +576,7 @@
     all[sid] = all[sid].filter((e) => !(e.email === email && e.weekKey === weekKey));
     all[sid].push({ email, weekKey, score: Number(score), tag: selectedPulseTag || '', updatedAt: Date.now() });
     writeJson(PULSE_KEY, all);
+    incrementMyMilestone('mindful');
     renderWeeklyPulseUI();
     renderAdminPermaSummary();
     if (window.showToast) window.showToast('Anonymous weekly pulse saved. Thank you!', 'success');
@@ -994,9 +997,29 @@
         const school = fwRef() && fwRef().getSchool();
         const req = school && (school.requests || []).find((r) => r.id === reqId);
         await origClaim(reqId);
-        if (req) recordFulfilledMetric(req, Date.now() - (req.createdAt || Date.now()));
+        if (req) {
+          recordFulfilledMetric(req, Date.now() - (req.createdAt || Date.now()));
+          incrementCampusGoal();
+          incrementMyMilestone('claims');
+        }
       };
       window.claimHelpRequest._wPatched = true;
+    }
+
+    if (window.submitGratitudeNote && !window.submitGratitudeNote._wPatched) {
+      const origKudos = window.submitGratitudeNote;
+      window.submitGratitudeNote = function () {
+        const fw = fwRef();
+        const beforeCount = (fw && fw.getSchool && (fw.getSchool().kudos || []).length) || 0;
+        const ret = origKudos();
+        const afterCount = (fw && fw.getSchool && (fw.getSchool().kudos || []).length) || 0;
+        if (afterCount > beforeCount) {
+          incrementCampusGoal();
+          incrementMyMilestone('kudos');
+        }
+        return ret;
+      };
+      window.submitGratitudeNote._wPatched = true;
     }
 
     if (window.resolveHelpRequest && !window.resolveHelpRequest._wPatched) {
@@ -1308,14 +1331,154 @@
     selectedPulseTag = '';
     selectedPulseCtx = '';
     if (window.fwPlanner && window.fwPlanner.clearUserData) window.fwPlanner.clearUserData(sid, email);
+    const allMs = readJson(MILESTONES_KEY, {});
+    if (allMs[sid] && allMs[sid][email]) {
+      delete allMs[sid][email];
+      writeJson(MILESTONES_KEY, allMs);
+    }
     localStorage.removeItem(DEFAULT_AVAIL_KEY);
     if (window.persistState) window.persistState();
     if (window.fwRefreshAllUI) window.fwRefreshAllUI();
     renderPermaSnapshot();
     renderWeeklyPulseUI();
+    renderMyMilestonesUI();
     renderAdminPermaSummary();
     if (window.showToast) window.showToast('Your private goals, journal, PERMA, and pulse entries were deleted.', 'info');
   };
+
+  // =========================================================================
+  // 10. COLLECTIVE CAMPUS GOAL METER (#1) & PRIVATE MILESTONE BADGES (#4)
+  // =========================================================================
+  function getMonthKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  }
+
+  function getCampusGoalState() {
+    const fw = fwRef();
+    const sid = fw ? fw.getSchoolId() : 'default';
+    const all = readJson(CAMPUS_GOAL_KEY, {});
+    const mk = getMonthKey();
+    const cfg = all[sid] || { target: 25, reward: 'Faculty coffee bar', counts: {} };
+    if (!cfg.counts) cfg.counts = {};
+    return { all, sid, mk, cfg, count: Number(cfg.counts[mk] || 0) };
+  }
+
+  function incrementCampusGoal() {
+    const { all, sid, mk, cfg, count } = getCampusGoalState();
+    cfg.counts[mk] = count + 1;
+    all[sid] = cfg;
+    writeJson(CAMPUS_GOAL_KEY, all);
+    renderCampusGoalUI();
+  }
+
+  window.saveCampusGoalSettings = function () {
+    const fw = fwRef();
+    if (!fw || !fw.isAdmin()) return;
+    const tEl = document.getElementById('adminCampusGoalTarget');
+    const rEl = document.getElementById('adminCampusGoalReward');
+    const target = Math.max(5, Math.min(500, Math.round(Number(tEl ? tEl.value : 25) || 25)));
+    const reward = String(rEl ? rEl.value : '').trim().slice(0, 60);
+    const { all, sid, cfg } = getCampusGoalState();
+    cfg.target = target;
+    cfg.reward = reward;
+    all[sid] = cfg;
+    writeJson(CAMPUS_GOAL_KEY, all);
+    renderCampusGoalUI();
+    if (window.showToast) window.showToast(`Monthly campus goal updated (${target} acts of care).`, 'success');
+  };
+
+  function renderCampusGoalUI() {
+    const box = document.getElementById('campusGoalCardContainer');
+    const { cfg, count } = getCampusGoalState();
+    const target = Math.max(5, Number(cfg.target || 25));
+    const pct = Math.min(100, Math.round((count / target) * 100));
+    const reached = count >= target;
+    const monthLabel = new Date().toLocaleDateString(undefined, { month: 'long' });
+
+    const tEl = document.getElementById('adminCampusGoalTarget');
+    const rEl = document.getElementById('adminCampusGoalReward');
+    if (tEl && document.activeElement !== tEl) tEl.value = String(target);
+    if (rEl && document.activeElement !== rEl) rEl.value = cfg.reward || '';
+
+    if (!box) return;
+    box.innerHTML = `
+      <div class="p-4 sm:p-5 rounded-3xl bg-[#EDF3EF] border border-[#5B7F70]/30 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-extrabold text-[#26413C] flex items-center gap-1.5">
+            <span>${esc(monthLabel)} Acts of Care</span>
+          </span>
+          <span class="text-xs font-bold text-[#001F54]">${count} / ${target}</span>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-white/90 border border-[#5B7F70]/20 overflow-hidden">
+          <div class="h-full bg-[#55868C] rounded-full transition-all duration-300" style="width: ${pct}%;"></div>
+        </div>
+        <p class="text-[11px] text-[#35423E]">
+          ${reached
+            ? `Goal reached! Thank you for lifting each other up this month${cfg.reward ? ` — <strong>${esc(cfg.reward)}</strong> unlocked` : ''}!`
+            : `Every peer help or kudos counts together${cfg.reward ? ` &middot; Goal: <strong>${esc(cfg.reward)}</strong>` : ''}.`}
+        </p>
+      </div>
+    `;
+  }
+
+  function getMyMilestones() {
+    const fw = fwRef();
+    const sid = fw ? fw.getSchoolId() : 'default';
+    const m = fw && fw.getMember();
+    const email = m && m.email ? m.email.toLowerCase() : '__guest__';
+    const all = readJson(MILESTONES_KEY, {});
+    const data = (all[sid] && all[sid][email]) || { claims: 0, kudos: 0, mindful: 0 };
+    return { all, sid, email, data };
+  }
+
+  function incrementMyMilestone(kind) {
+    const { all, sid, email, data } = getMyMilestones();
+    if (!all[sid]) all[sid] = {};
+    data[kind] = Number(data[kind] || 0) + 1;
+    all[sid][email] = data;
+    writeJson(MILESTONES_KEY, all);
+    renderMyMilestonesUI();
+  }
+
+  function renderMyMilestonesUI() {
+    const box = document.getElementById('myMilestonesCardContainer');
+    if (!box) return;
+    const { data } = getMyMilestones();
+    const defs = [
+      { id: 'first-step', title: 'First Step-In', desc: 'Claim 1 request', cur: data.claims || 0, need: 1 },
+      { id: 'steady', title: 'Steady Helper', desc: 'Claim 5 requests', cur: data.claims || 0, need: 5 },
+      { id: 'kind', title: 'Kind Words', desc: 'Send 1 kudos', cur: data.kudos || 0, need: 1 },
+      { id: 'culture', title: 'Culture Builder', desc: 'Send 5 kudos', cur: data.kudos || 0, need: 5 },
+      { id: 'pause', title: 'Mindful Pause', desc: 'Complete 1 check-in', cur: data.mindful || 0, need: 1 }
+    ];
+    const unlockedCount = defs.filter((b) => b.cur >= b.need).length;
+    box.innerHTML = `
+      <div class="glass-card rounded-3xl p-6 sm:p-7 border border-slate-200 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-lg font-bold text-[#0A1128]">My Quiet Milestones</h3>
+            <p class="text-xs text-[#627282]">Personal markers of care — just for you, no rankings.</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-[#EDF3EF] text-[#26413C] border border-[#5B7F70]/25">${unlockedCount} / ${defs.length} unlocked</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+          ${defs.map((b) => {
+            const done = b.cur >= b.need;
+            const shown = Math.min(b.cur, b.need);
+            return `
+              <div class="p-3 rounded-2xl border text-center space-y-1 ${done ? 'bg-[#EDF3EF] border-[#5B7F70]/45' : 'bg-slate-50/70 border-slate-200 opacity-75'}">
+                <div class="text-sm font-extrabold ${done ? 'text-[#26413C]' : 'text-slate-400'}">${done ? '&#10003;' : '&#9675;'}</div>
+                <p class="text-xs font-bold text-[#0A1128]">${esc(b.title)}</p>
+                <p class="text-[10px] text-[#627282]">${esc(b.desc)}</p>
+                <p class="text-[10px] font-bold ${done ? 'text-[#4C6D5F]' : 'text-slate-400'}">${shown} / ${b.need}</p>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
 
   function updateQuickCoverButton() {
     const btn = document.getElementById('quickFiveMinCoverBtn');
@@ -1329,6 +1492,8 @@
     hydrateQuietHoursUI();
     renderPermaSnapshot();
     renderWeeklyPulseUI();
+    renderMyMilestonesUI();
+    renderCampusGoalUI();
     renderAdminPermaSummary();
     renderEapResources();
     renderBellScheduleUI();
