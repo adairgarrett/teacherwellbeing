@@ -974,9 +974,9 @@
     const existing = matchedSchool.members[uid];
     const memberCount = Object.keys(matchedSchool.members).length;
 
-    // First ever person to register on the default pilot school in Local Preview Mode becomes Admin
-    // so the organizer can immediately test Admin Panel & Department Head approvals.
-    let role = existing ? existing.role : (memberCount === 0 ? 'admin' : 'staff');
+    // In Local Preview Mode, only the first registrant who chooses Administrator becomes Admin
+    // so testing Teacher / Other / Staff on a fresh browser accurately hides the Admin Panel.
+    let role = existing ? existing.role : (memberCount === 0 && position === 'Administrator' ? 'admin' : 'staff');
     let deptHeadStatus = existing
       ? existing.deptHeadStatus
       : role === 'admin'
