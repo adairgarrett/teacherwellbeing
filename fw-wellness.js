@@ -1359,7 +1359,7 @@
     const sid = fw ? fw.getSchoolId() : 'default';
     const all = readJson(CAMPUS_GOAL_KEY, {});
     const mk = getMonthKey();
-    const cfg = all[sid] || { target: 25, reward: 'Faculty coffee bar', counts: {} };
+    const cfg = all[sid] || { target: 25, counts: {} };
     if (!cfg.counts) cfg.counts = {};
     return { all, sid, mk, cfg, count: Number(cfg.counts[mk] || 0) };
   }
@@ -1376,12 +1376,10 @@
     const fw = fwRef();
     if (!fw || !fw.isAdmin()) return;
     const tEl = document.getElementById('adminCampusGoalTarget');
-    const rEl = document.getElementById('adminCampusGoalReward');
     const target = Math.max(5, Math.min(500, Math.round(Number(tEl ? tEl.value : 25) || 25)));
-    const reward = String(rEl ? rEl.value : '').trim().slice(0, 60);
     const { all, sid, cfg } = getCampusGoalState();
     cfg.target = target;
-    cfg.reward = reward;
+    delete cfg.reward;
     all[sid] = cfg;
     writeJson(CAMPUS_GOAL_KEY, all);
     renderCampusGoalUI();
@@ -1397,9 +1395,7 @@
     const monthLabel = new Date().toLocaleDateString(undefined, { month: 'long' });
 
     const tEl = document.getElementById('adminCampusGoalTarget');
-    const rEl = document.getElementById('adminCampusGoalReward');
     if (tEl && document.activeElement !== tEl) tEl.value = String(target);
-    if (rEl && document.activeElement !== rEl) rEl.value = cfg.reward || '';
 
     if (!box) return;
     box.innerHTML = `
@@ -1415,8 +1411,8 @@
         </div>
         <p class="text-[11px] text-[#35423E]">
           ${reached
-            ? `Goal reached! Thank you for lifting each other up this month${cfg.reward ? ` — <strong>${esc(cfg.reward)}</strong> unlocked` : ''}!`
-            : `Every peer help or kudos counts together${cfg.reward ? ` &middot; Goal: <strong>${esc(cfg.reward)}</strong>` : ''}.`}
+            ? 'Goal reached! Thank you for lifting each other up this month.'
+            : 'Every peer help or kudos counts together as a school.'}
         </p>
       </div>
     `;
